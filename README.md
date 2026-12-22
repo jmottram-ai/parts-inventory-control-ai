@@ -30,7 +30,7 @@ Switch globally between **Auto-Select** or any individual method, or click to ov
 
 ### 4. Controller Freight & Pricing Rules · Vendor PO Optimizer (`src/freight.js`)
 ![Controller Freight & Pricing Rules](docs/preview-controller.png)
-- Configure Amazon-style supplier deals per vendor: **"Free Freight at $X"** (vs. standard freight charge), **"Volume Discount Y% at $Z"**, and optional **Special Controller Adjustments** (flat liftgate/hazmat fees or early-pay % rebates).
+- Configure supplier freight and volume-discount thresholds per vendor: **"Free Freight at $X"** (vs. standard freight charge), **"Volume Discount Y% at $Z"**, and optional **Special Controller Adjustments** (flat liftgate/hazmat fees or early-pay % rebates).
 - Shows live progress bars, exact dollars needed to unlock the next break, and **Smart Fill-In Suggestions** — healthy, fast-turning SKUs from the same vendor you can pull forward to unlock Free Freight or Volume Discounts with zero obsolescence risk.
 
 ### 5. AI Purchasing & Inventory Control Advisor (`src/advisor.js`, `src/live.js`, `src/scrub.js`)

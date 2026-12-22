@@ -1,5 +1,5 @@
 // Controller Freight & Volume-Discount Rule Engine.
-// Models Amazon-style vendor thresholds ("Free Freight at $X", "Volume Discount Y% at $Z",
+// Models supplier freight and volume-discount thresholds ("Free Freight at $X", "Volume Discount Y% at $Z",
 // plus optional controller flat/percent adjustments), tracks base part subtotal and freight
 // separately, and recommends safe fast-moving fill-in SKUs to unlock freight/pricing breaks.
 
