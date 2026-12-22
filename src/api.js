@@ -1,0 +1,200 @@
+/**
+ * Cloudflare Worker: JSON API for Parts Inventory Management & Controls AI.
+ * Static UI and shared pure calculation modules are served by the Assets binding (./public).
+ *
+ *   GET  /api/health
+ *   GET  /api/inventory?obsolescenceMonths=&leadTimeDays=&reviewCycleDays=&safetyStockDays=&planningMonth=&globalMethod=&includeFreightInAvgCost=
+ *   POST /api/inventory   { controls?, methodOverrides?, vendorRules?, fillInQuantities? }
+ *   POST /api/advisor     { mode?: "demo"|"live", provider?, apiKey?, model?, controls?, methodOverrides?, vendorRules?, fillInQuantities?, focus? }
+ */
+import { CATALOG, VENDORS, CATEGORIES, MONTHS } from "./catalog.js";
+import { evaluateCatalog, normalizeControls, REORDER_METHODS } from "./reorder.js";
+import { buildDefaultRules, evaluateAllVendorPOs } from "./freight.js";
+import { buildPurchasingBrief } from "./advisor.js";
+import { runLiveAdvisor, AdvisorError, PROVIDERS, DEFAULT_MODELS } from "./live.js";
+import { scrubPii, totalRedactions } from "./scrub.js";
+
+export const MAX_BODY_BYTES = 24000;
+export const MAX_FOCUS_CHARS = 500;
+
+const SECURITY_HEADERS = {
+  "x-content-type-options": "nosniff",
+  "referrer-policy": "no-referrer",
+  "cache-control": "no-store",
+};
+
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", ...SECURITY_HEADERS },
+  });
+}
+const fail = (code, message, status = 400) => json({ error: { code, message } }, status);
+
+async function parseJsonBody(request) {
+  const declared = Number(request.headers.get("content-length") || 0);
+  if (declared > MAX_BODY_BYTES) return { error: fail("body_too_large", "Request body is too large.", 413) };
+  try {
+    const raw = await request.text();
+    if (raw.length > MAX_BODY_BYTES) return { error: fail("body_too_large", "Request body is too large.", 413) };
+    if (!raw.trim()) return { body: {} };
+    const body = JSON.parse(raw);
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return { error: fail("invalid_json", "Request body must be a JSON object.") };
+    }
+    return { body };
+  } catch {
+    return { error: fail("invalid_json", "Request body must be valid JSON.") };
+  }
+}
+
+function controlsFromUrl(url) {
+  const sp = url.searchParams;
+  const raw = {};
+  for (const key of [
+    "obsolescenceMonths",
+    "slowMoverMaxAnnualUnits",
+    "leadTimeDays",
+    "reviewCycleDays",
+    "safetyStockDays",
+    "planningMonth",
+    "globalMethod",
+    "carryingCostRate",
+  ]) {
+    if (sp.has(key)) raw[key] = sp.get(key);
+  }
+  if (sp.has("includeFreightInAvgCost")) {
+    const v = sp.get("includeFreightInAvgCost").toLowerCase();
+    raw.includeFreightInAvgCost = !(v === "false" || v === "0" || v === "off");
+  }
+  return normalizeControls(raw);
+}
+
+function buildInventoryPayload(controls, methodOverrides = {}, vendorRules = {}, fillInQuantities = {}) {
+  const evaluation = evaluateCatalog(CATALOG, controls, methodOverrides);
+  const rules = { ...buildDefaultRules(VENDORS), ...(vendorRules || {}) };
+  const vendorPOs = evaluateAllVendorPOs(
+    VENDORS,
+    evaluation.items,
+    rules,
+    fillInQuantities || {},
+    evaluation.controls.includeFreightInAvgCost
+  );
+  return {
+    controls: evaluation.controls,
+    summary: evaluation.summary,
+    items: evaluation.items,
+    vendorPOs,
+    facets: {
+      categories: CATEGORIES,
+      vendors: VENDORS,
+      months: MONTHS,
+      methods: REORDER_METHODS,
+    },
+  };
+}
+
+export async function handleAdvisor(request, fetchImpl = fetch) {
+  const parsed = await parseJsonBody(request);
+  if (parsed.error) return parsed.error;
+  const body = parsed.body;
+
+  const mode = body.mode === undefined ? "demo" : body.mode;
+  if (mode !== "demo" && mode !== "live") {
+    return fail("invalid_mode", "mode must be 'demo' or 'live'.");
+  }
+
+  let focus = "";
+  if (body.focus !== undefined && body.focus !== null) {
+    if (typeof body.focus !== "string") return fail("invalid_focus", "focus must be a string.");
+    if (body.focus.length > MAX_FOCUS_CHARS) {
+      return fail("focus_too_long", `focus must be ${MAX_FOCUS_CHARS} characters or fewer.`);
+    }
+    focus = body.focus;
+  }
+
+  const controls = normalizeControls(body.controls || {});
+  const methodOverrides = body.methodOverrides && typeof body.methodOverrides === "object" ? body.methodOverrides : {};
+  const vendorRules = body.vendorRules && typeof body.vendorRules === "object" ? body.vendorRules : {};
+  const fillInQuantities = body.fillInQuantities && typeof body.fillInQuantities === "object" ? body.fillInQuantities : {};
+
+  const evaluation = evaluateCatalog(CATALOG, controls, methodOverrides);
+  const rules = { ...buildDefaultRules(VENDORS), ...vendorRules };
+  const vendorPOs = evaluateAllVendorPOs(
+    VENDORS,
+    evaluation.items,
+    rules,
+    fillInQuantities,
+    evaluation.controls.includeFreightInAvgCost
+  );
+
+  const scrubbed = scrubPii(focus);
+  const baseBrief = buildPurchasingBrief(evaluation, vendorPOs, scrubbed.text);
+
+  if (mode === "demo") {
+    return json({
+      ...baseBrief,
+      piiRedactions: scrubbed.redactions,
+      piiRedactedCount: totalRedactions(scrubbed.redactions),
+    });
+  }
+
+  try {
+    const live = await runLiveAdvisor(
+      {
+        provider: body.provider || "openai",
+        apiKey: body.apiKey,
+        model: body.model,
+        baseBrief,
+        focus,
+      },
+      fetchImpl
+    );
+    return json(live);
+  } catch (err) {
+    if (err instanceof AdvisorError) return fail(err.code, err.message, err.status);
+    return fail("advisor_failed", "Live AI advisor request failed.", 502);
+  }
+}
+
+export async function handleRequest(request, env, fetchImpl = fetch) {
+  const url = new URL(request.url);
+  const path = url.pathname;
+
+  if (path === "/api/health" && request.method === "GET") {
+    return json({
+      ok: true,
+      service: "parts-inventory-control-ai",
+      skus: CATALOG.length,
+      vendors: VENDORS.length,
+      providers: PROVIDERS,
+      defaultModels: DEFAULT_MODELS,
+    });
+  }
+
+  if (path === "/api/inventory" && request.method === "GET") {
+    const controls = controlsFromUrl(url);
+    return json(buildInventoryPayload(controls));
+  }
+
+  if (path === "/api/inventory" && request.method === "POST") {
+    const parsed = await parseJsonBody(request);
+    if (parsed.error) return parsed.error;
+    const b = parsed.body;
+    const controls = normalizeControls(b.controls || {});
+    return json(buildInventoryPayload(controls, b.methodOverrides, b.vendorRules, b.fillInQuantities));
+  }
+
+  if (path === "/api/advisor" && request.method === "POST") {
+    return handleAdvisor(request, fetchImpl);
+  }
+
+  if (path.startsWith("/api/")) {
+    return fail("not_found", "API endpoint not found.", 404);
+  }
+
+  if (env?.ASSETS?.fetch) {
+    return env.ASSETS.fetch(request);
+  }
+  return new Response("Not Found", { status: 404 });
+}

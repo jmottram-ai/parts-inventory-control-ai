@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "parts-inventory-control-ai",
+  "account_id": "67f02f64e0b2fb8fb6db621a859ef931",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  // Static UI and shared pure calculation modules are served from ./public.
+  // Only /api/* runs the Worker first. No secrets are required: Demo Mode needs no key,
+  // and BYOK keys are supplied per request by the visitor and never stored.
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  }
+}

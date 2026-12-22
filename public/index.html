@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Parts Inventory &amp; Controls AI · Aftermarket Revenue Suite</title>
+  <meta name="description" content="Heavy-equipment aftermarket parts inventory controls: ASQ, 5-High, Seasonality, Unusual Usage detection, Average Cost with landed freight toggle, editable obsolescence &amp; ordering controls, controller freight/volume discount rules, and $0 Demo Mode AI Purchasing Advisor." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2L3 7v10l9 5 9-5V7l-9-5Z' fill='%230b1630' stroke='%2338bdf8' stroke-width='2'/%3E%3Ccircle cx='12' cy='7' r='2.5' fill='%2322c55e'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2L3 7v10l9 5 9-5V7l-9-5Z" stroke="#38bdf8" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="M3 7l9 5 9-5M12 12v10" stroke="#38bdf8" stroke-width="1.6" stroke-linejoin="round"/>
+          <circle cx="12" cy="7" r="2" fill="#22c55e"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Parts Inventory &amp; Controls AI</h1>
+        <p class="sub">Aftermarket Reorder Engine · Average Cost &amp; Landed Freight · Controller PO Optimizer · 100% Synthetic Data</p>
+      </div>
+    </div>
+    <div class="badges">
+      <span class="badge badge-demo">$0 Demo Mode</span>
+      <a class="badge badge-link" href="https://github.com/jmottram-ai/parts-inventory-control-ai" target="_blank" rel="noopener">GitHub Repo</a>
+      <a class="badge badge-link" href="https://github.com/jmottram-ai" target="_blank" rel="noopener">Portfolio</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- KPI Strip -->
+    <section class="kpis" id="kpi-strip" aria-label="Inventory KPIs"></section>
+
+    <!-- Editable Timing, Obsolescence & Valuation Controls -->
+    <section class="controls-panel card" aria-label="Inventory Controls">
+      <div class="controls-row">
+        <div class="ctrl-group">
+          <span class="lbl">Reorder Style (Global)</span>
+          <div class="seg" id="method-seg" role="group" aria-label="Global reorder method"></div>
+        </div>
+
+        <div class="ctrl-group">
+          <span class="lbl">Valuation Basis · Inbound Freight</span>
+          <button type="button" id="freight-toggle-btn" class="toggle-btn active" aria-pressed="true">
+            <span class="dot"></span>
+            <span id="freight-toggle-text">Include Freight in Avg Cost: ON</span>
+          </button>
+        </div>
+
+        <div class="ctrl-group grow-sm">
+          <label for="ctrl-planning-month">Planning Month
+            <select id="ctrl-planning-month"></select>
+          </label>
+        </div>
+
+        <button type="button" class="ghost" id="btn-reset-controls">Reset Defaults</button>
+      </div>
+
+      <div class="controls-row sliders-row">
+        <label class="slider-lbl" for="ctrl-obs-months">
+          <span>Obsolescence Window: <strong id="val-obs-months">12 mo</strong></span>
+          <input type="range" id="ctrl-obs-months" min="6" max="36" step="1" value="12" />
+        </label>
+
+        <label class="num-lbl" for="ctrl-slow-units">
+          Slow-Mover (≤ units/yr)
+          <input type="number" id="ctrl-slow-units" min="0" max="24" value="2" />
+        </label>
+
+        <label class="num-lbl" for="ctrl-lead-days">
+          Lead Time (days)
+          <input type="number" id="ctrl-lead-days" min="1" max="90" value="14" />
+        </label>
+
+        <label class="num-lbl" for="ctrl-review-days">
+          Review Cycle (days)
+          <input type="number" id="ctrl-review-days" min="7" max="90" value="30" />
+        </label>
+
+        <label class="num-lbl" for="ctrl-safety-days">
+          Safety Stock (days)
+          <input type="number" id="ctrl-safety-days" min="0" max="45" value="10" />
+        </label>
+      </div>
+    </section>
+
+    <!-- Main 2-Column Workspace: SKU Catalog Table + SKU Detail Drawer -->
+    <section class="workspace">
+      <div class="card table-card">
+        <div class="card-head">
+          <div>
+            <h2>Parts Catalog &amp; Reorder Matrix</h2>
+            <p class="hint" id="table-hint">Click any SKU to inspect its 12-month usage curve, Average Cost breakdown, and method override.</p>
+          </div>
+          <div class="table-filters">
+            <select id="flt-category" aria-label="Filter by category"></select>
+            <select id="flt-vendor" aria-label="Filter by vendor"></select>
+            <select id="flt-status" aria-label="Filter by status">
+              <option value="all">All Statuses</option>
+              <option value="Stockout Risk">Stockout Risk</option>
+              <option value="Order Now">Order Now</option>
+              <option value="Obsolete">Obsolete</option>
+              <option value="Healthy">Healthy</option>
+              <option value="Overstock">Overstock</option>
+            </select>
+            <input type="search" id="flt-search" placeholder="Search SKU or part..." aria-label="Search SKUs" />
+            <button type="button" class="ghost small" id="flt-spikes-btn" aria-pressed="false">⚡ Spikes Only</button>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th class="l" data-sort="sku">SKU / Part</th>
+                <th class="l" data-sort="activeMethod">Method</th>
+                <th data-sort="effectiveAvgCost" id="th-avg-cost">Avg Cost</th>
+                <th data-sort="onHand">On Hand</th>
+                <th data-sort="reorderPoint">Min / Max</th>
+                <th data-sort="suggestedOrderQty">Order Qty</th>
+                <th data-sort="daysOfSupply">DOS</th>
+                <th class="l" data-sort="stockStatus">Status</th>
+              </tr>
+            </thead>
+            <tbody id="sku-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <aside class="card detail-card" id="sku-detail" aria-label="Selected SKU Details"></aside>
+    </section>
+
+    <!-- Controller Freight & Pricing Rule Engine + Vendor PO Optimizer -->
+    <section class="card controller-section" id="controller-section" aria-label="Controller Freight and Pricing Rules">
+      <div class="card-head">
+        <div>
+          <h2>Controller Freight &amp; Pricing Rules · Vendor PO Optimizer</h2>
+          <p class="hint">Configure Amazon-style "Free Freight at $X" and "Volume Discount % at $Y" per supplier. Base parts and inbound freight are broken out separately; pull forward healthy fast movers to unlock breaks.</p>
+        </div>
+        <div class="po-totals-pill" id="po-totals-banner"></div>
+      </div>
+      <div class="vendor-grid" id="vendor-grid"></div>
+    </section>
+
+    <!-- AI Purchasing & Inventory Control Advisor -->
+    <section class="card advisor-section" aria-label="AI Purchasing Advisor">
+      <div class="card-head">
+        <div>
+          <h2>AI Purchasing &amp; Inventory Control Advisor</h2>
+          <p class="hint">Generate a branch-manager-ready Weekly Purchasing &amp; Obsolescence Brief grounded in your live controls. $0 Demo Mode works immediately; BYOK runs one PII-scrubbed call without storing your key.</p>
+        </div>
+        <div class="seg" id="advisor-mode-seg" role="group" aria-label="Advisor mode">
+          <button type="button" data-mode="demo" class="active">$0 Demo Mode</button>
+          <button type="button" data-mode="live">Live AI (BYOK)</button>
+        </div>
+      </div>
+
+      <div class="advisor-form">
+        <label class="grow" for="advisor-focus">Optional Purchasing Focus <span class="opt">(PII auto-scrubbed before any AI call)</span>
+          <input type="text" id="advisor-focus" maxlength="500" placeholder="e.g., Prioritize winter cold-start parts and free up $8K from obsolete stock..." />
+        </label>
+        <button type="button" class="primary" id="btn-run-advisor">Generate Purchasing Brief</button>
+      </div>
+
+      <div class="byok-row hidden" id="byok-row">
+        <label for="byok-provider">Provider
+          <select id="byok-provider">
+            <option value="openai">OpenAI (gpt-4o-mini)</option>
+            <option value="anthropic">Anthropic (claude-3-5-haiku)</option>
+            <option value="xai">xAI (grok-3-mini)</option>
+          </select>
+        </label>
+        <label class="grow" for="byok-key">API Key <span class="opt">(used once per request, never stored)</span>
+          <input type="password" id="byok-key" placeholder="sk-... / sk-ant-... / xai-..." autocomplete="off" />
+        </label>
+        <label for="byok-model">Model <span class="opt">(optional)</span>
+          <input type="text" id="byok-model" placeholder="default" />
+        </label>
+      </div>
+
+      <div id="advisor-output" class="advisor-output"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>Parts Inventory &amp; Controls AI · Built by Jason Mottram · 100% synthetic aftermarket parts data · Cloudflare Workers</span>
+  </footer>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
