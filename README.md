@@ -1,6 +1,6 @@
 # Parts Inventory & Controls AI
 
-**Live Demo:** [https://parts-inventory-control-ai.apexridepartners.workers.dev](https://parts-inventory-control-ai.apexridepartners.workers.dev) · **$0 Demo Mode (no API key required)** · Optional BYOK Live AI (OpenAI, Anthropic, xAI)
+**Live Demo:** [https://parts-inventory-control-ai.jmottram-ai.workers.dev](https://parts-inventory-control-ai.jmottram-ai.workers.dev) · **$0 Demo Mode (no API key required)** · Optional BYOK Live AI (OpenAI, Anthropic, xAI)
 
 An executive-grade **Aftermarket Parts Inventory Management & Controls** workbench built for heavy-equipment parts departments and controllers. Part of my **3-Pillar Aftermarket Revenue Generation Suite** ([jmottram-ai](https://github.com/jmottram-ai)).
 
