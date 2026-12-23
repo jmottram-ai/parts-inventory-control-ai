@@ -79,3 +79,24 @@ test("POST /api/advisor supports Live BYOK mode with mocked upstream fetch", asy
   assert.equal(data.mode, "live");
   assert.equal(data.headline, "Live Refined Brief");
 });
+
+test("HTTP requests redirect to HTTPS with 301 except localhost", async () => {
+  const res = await handleRequest(new Request("http://inventory.jmottram-ai.com/"));
+  assert.equal(res.status, 301);
+  assert.equal(res.headers.get("location"), "https://inventory.jmottram-ai.com/");
+  const local = await handleRequest(new Request("http://localhost:8787/api/health"));
+  assert.equal(local.status, 200);
+});
+
+test("GET /sitemap.xml and /robots.txt return 200 with HSTS", async () => {
+  const sm = await handleRequest(new Request("https://inventory.jmottram-ai.com/sitemap.xml"));
+  assert.equal(sm.status, 200);
+  assert.match(sm.headers.get("content-type"), /application\/xml/);
+  assert.match(sm.headers.get("strict-transport-security"), /max-age=31536000/);
+  assert.match(await sm.text(), /https:\/\/inventory\.jmottram-ai\.com\//);
+
+  const rb = await handleRequest(new Request("https://inventory.jmottram-ai.com/robots.txt"));
+  assert.equal(rb.status, 200);
+  assert.match(rb.headers.get("content-type"), /text\/plain/);
+  assert.match(await rb.text(), /Sitemap: https:\/\/inventory\.jmottram-ai\.com\/sitemap\.xml/);
+});

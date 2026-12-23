@@ -1,5 +1,5 @@
 // Pure reorder & inventory control math shared by the Cloudflare Worker, Node tests, and browser UI.
-// Supports all 4 reorder styles (ASQ, 5-High, Seasonality, Unusual Usage) + intelligent Auto-Select,
+// Supports all 4 reorder styles (ASQ, 5-High, Seasonality, Unusual Usage) + automatic selection,
 // editable timing & obsolescence windows, and Average Cost valuation with freight-in-avg-cost toggle.
 
 export const REORDER_METHODS = [
