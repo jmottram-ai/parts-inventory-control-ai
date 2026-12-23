@@ -403,7 +403,7 @@ function renderControllerPOs(vendorPOs) {
       ? `
         <div class="fillins">
           <div class="fillins-title">
-            <span>Smart Fill-In Suggestions → ${esc(v.nextBreakTarget.label)}</span>
+            <span>Fill-in suggestions → ${esc(v.nextBreakTarget.label)}</span>
             ${hasFillIns ? `<button type="button" class="clear-fillins" data-clear-vendor="${esc(v.vendorId)}">Clear Fill-Ins</button>` : ""}
           </div>
           ${v.fillInSuggestions.slice(0, 2).map((s) => `

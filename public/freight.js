@@ -114,7 +114,7 @@ export function evaluateVendorPO(vendor, allEvaluatedSkus, rawRule, fillInQuanti
     (specialAdjustmentAmount < 0 ? Math.abs(specialAdjustmentAmount) : 0)
   );
 
-  // Smart Fill-In Suggestions: healthy fast movers from this vendor that safely bridge the next break
+  // Fill-in suggestions: healthy fast movers from this vendor that safely bridge the next break
   const nextBreakTarget = toFreeFreight > 0
     ? { type: "free_freight", label: "Free Freight", gap: toFreeFreight, reward: rule.standardFreight }
     : (toVolumeDiscount > 0

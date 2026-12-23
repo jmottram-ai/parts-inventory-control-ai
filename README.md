@@ -2,7 +2,7 @@
 
 **Live Demo:** [https://inventory.jmottram-ai.com](https://inventory.jmottram-ai.com) · **$0 Demo Mode (no API key required)** · Optional BYOK Live AI (OpenAI, Anthropic, xAI)
 
-An executive-grade **Aftermarket Parts Inventory Management & Controls** workbench built for heavy-equipment parts departments and controllers. Part of my **3-Pillar Aftermarket Revenue Generation Suite** ([jmottram-ai](https://github.com/jmottram-ai)).
+A parts inventory and controls workbench for heavy-equipment parts departments and controllers. Part of Jason Mottram's aftermarket AI demos ([jmottram-ai](https://github.com/jmottram-ai)).
 
 ![Parts Inventory & Controls Dashboard](docs/preview-dashboard.png)
 
@@ -12,7 +12,7 @@ Parts managers and controllers constantly balance three competing pressures: kee
 
 ## Key Capabilities
 
-### 1. Intelligent 4-Style Reorder Engine (`src/reorder.js`)
+### 1. Four reorder methods (`src/reorder.js`)
 Switch globally between **Auto-Select** or any individual method, or click to override per SKU:
 - **ASQ (Average Sales Quantity):** 12-month rolling average monthly demand — ideal for steady PM staples.
 - **5-High:** Average of the 5 highest months in the trailing 12 months — protects machine uptime on lumpy/critical breakdown parts.
@@ -31,7 +31,7 @@ Switch globally between **Auto-Select** or any individual method, or click to ov
 ### 4. Controller Freight & Pricing Rules · Vendor PO Optimizer (`src/freight.js`)
 ![Controller Freight & Pricing Rules](docs/preview-controller.png)
 - Configure supplier freight and volume-discount thresholds per vendor: **"Free Freight at $X"** (vs. standard freight charge), **"Volume Discount Y% at $Z"**, and optional **Special Controller Adjustments** (flat liftgate/hazmat fees or early-pay % rebates).
-- Shows live progress bars, exact dollars needed to unlock the next break, and **Smart Fill-In Suggestions** — healthy, fast-turning SKUs from the same vendor you can pull forward to unlock Free Freight or Volume Discounts with zero obsolescence risk.
+- Shows live progress bars, exact dollars needed to unlock the next break, and **Fill-in suggestions** — healthy, fast-turning SKUs from the same vendor you can pull forward to reach the next Free Freight or Volume Discount break with zero obsolescence risk.
 
 ### 5. AI Purchasing & Inventory Control Advisor (`src/advisor.js`, `src/live.js`, `src/scrub.js`)
 - **$0 Demo Mode:** Generates a deterministic, branch-manager-ready Weekly Purchasing & Obsolescence Brief (Stockout Rescues, Freight Consolidations, Unusual-Usage Spike Saves, and Obsolete Liquidation Actions).

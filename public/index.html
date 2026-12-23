@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Parts Inventory &amp; Controls AI · Aftermarket Revenue Suite</title>
+  <title>Parts Inventory &amp; Controls AI · Jason Mottram</title>
   <meta name="description" content="Heavy-equipment aftermarket parts inventory controls: ASQ, 5-High, Seasonality, Unusual Usage detection, Average Cost with landed freight toggle, editable obsolescence &amp; ordering controls, controller freight/volume discount rules, and $0 Demo Mode AI Purchasing Advisor." />
   <!-- Open Graph / LinkedIn link preview -->
   <meta property="og:type" content="website" />
@@ -21,6 +21,28 @@
   <meta name="twitter:description" content="Aftermarket parts inventory controls: reorder engine, landed freight costing, and a controller PO optimizer, with a $0 Demo Mode AI purchasing advisor. Synthetic data." />
   <meta name="twitter:image" content="https://inventory.jmottram-ai.com/og-preview.png" />
   <meta name="author" content="Jason Mottram" />
+  <link rel="canonical" href="https://inventory.jmottram-ai.com/" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Parts Inventory & Controls AI",
+    "url": "https://inventory.jmottram-ai.com/",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "Web",
+    "description": "A parts inventory and controls workbench for heavy-equipment parts departments and controllers: four reorder methods, landed freight costing, obsolescence controls, and a controller PO optimizer on synthetic data.",
+    "author": {
+      "@type": "Person",
+      "name": "Jason Mottram",
+      "url": "https://jmottram-ai.com/"
+    },
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2L3 7v10l9 5 9-5V7l-9-5Z' fill='%230b1630' stroke='%2338bdf8' stroke-width='2'/%3E%3Ccircle cx='12' cy='7' r='2.5' fill='%2322c55e'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
@@ -154,7 +176,7 @@
       <div class="card-head">
         <div>
           <h2>Controller Freight &amp; Pricing Rules · Vendor PO Optimizer</h2>
-          <p class="hint">Configure Controller Freight & Pricing Thresholds: "Free Freight at $X" and "Volume Discount % at $Y" per supplier. Base parts and inbound freight are broken out separately; pull forward healthy fast movers to unlock breaks.</p>
+          <p class="hint">Configure Controller Freight & Pricing Thresholds: "Free Freight at $X" and "Volume Discount % at $Y" per supplier. Base parts and inbound freight are broken out separately; pull forward healthy fast movers to reach the next freight or discount break.</p>
         </div>
         <div class="po-totals-pill" id="po-totals-banner"></div>
       </div>
