@@ -14,9 +14,10 @@ const METHOD_NAMES = {
 
 const fmtMoney = (n) => "$" + Math.round(Number(n) || 0).toLocaleString("en-US");
 
-export function buildPurchasingBrief(evaluation, vendorPOs, focus = "") {
+export function buildPurchasingBrief(evaluation, vendorPOs, focus = "", submittedPOs = []) {
   const { controls, items, summary } = evaluation;
   const monthLabel = MONTHS[controls.planningMonth] || "Dec";
+  const placedPOs = Array.isArray(submittedPOs) ? submittedPOs : [];
 
   // 1. Top Stockout Rescues
   const stockoutRescues = items
@@ -118,6 +119,12 @@ export function buildPurchasingBrief(evaluation, vendorPOs, focus = "") {
     ? "Landed Average Cost (inbound freight capitalized into Avg Cost, shown separately on PO lines)"
     : "Base Average Cost (inbound freight expensed separately outside part Avg Cost)";
 
+  const placedLanded = round2(placedPOs.reduce((s, p) => s + (Number(p.netLandedTotal) || 0), 0));
+  const onOrderSkuCount = items.filter((s) => (Number(s.onOrder) || 0) > 0).length;
+  const placedNote = placedPOs.length
+    ? ` Session simulated POs already placed: ${placedPOs.map((p) => `${p.poNumber} to ${p.vendorName} (${p.lineCount} lines, ${fmtMoney(p.netLandedTotal)} landed)`).join("; ")}. Those quantities are now on order, covering ${onOrderSkuCount} SKUs.`
+    : "";
+
   const headline = `${monthLabel} Purchasing Brief: ${stockoutRescues.length} urgent stockout rescues · ${fmtMoney(vendorPOs.totals.netLandedTotal)} net landed POs · ${fmtMoney(summary.obsoleteValue)} obsolete (${controls.obsolescenceMonths}-mo window)`;
 
   const focusNote = focus && focus.trim()
@@ -127,7 +134,7 @@ export function buildPurchasingBrief(evaluation, vendorPOs, focus = "") {
   const executiveSummary =
     `Under ${monthLabel} planning controls (${controls.leadTimeDays}d lead / ${controls.reviewCycleDays}d review / ${controls.safetyStockDays}d safety) valued on ${valuationNote}, ` +
     `recommended POs total ${fmtMoney(vendorPOs.totals.basePartSubtotal)} in base parts plus ${fmtMoney(vendorPOs.totals.freightCost)} freight (${fmtMoney(vendorPOs.totals.totalSavings)} in active freight & volume savings). ` +
-    `Outlier dampening flagged ${unusualUsageSaves.length} spike SKUs${totalUnusualSavings > 0 ? ` (avoiding ${fmtMoney(totalUnusualSavings)} in excess stock)` : ""}, while ${summary.obsoleteCount} SKUs exceed the ${controls.obsolescenceMonths}-month obsolescence cutoff (${fmtMoney(summary.annualCarryingDrag)}/yr carrying drag).${focusNote}`;
+    `Outlier dampening flagged ${unusualUsageSaves.length} spike SKUs${totalUnusualSavings > 0 ? ` (avoiding ${fmtMoney(totalUnusualSavings)} in excess stock)` : ""}, while ${summary.obsoleteCount} SKUs exceed the ${controls.obsolescenceMonths}-month obsolescence cutoff (${fmtMoney(summary.annualCarryingDrag)}/yr carrying drag).${placedNote}${focusNote}`;
 
   return {
     mode: "demo",
@@ -139,5 +146,8 @@ export function buildPurchasingBrief(evaluation, vendorPOs, focus = "") {
     freightConsolidations,
     unusualUsageSaves,
     obsolescenceActions,
+    submittedPOs: placedPOs,
+    submittedPoCount: placedPOs.length,
+    submittedPoLandedTotal: placedLanded,
   };
 }

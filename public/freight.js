@@ -37,10 +37,19 @@ export function buildDefaultRules(vendors) {
 /**
  * Evaluates a single vendor's PO cart given evaluated SKUs, controller rule,
  * optional fill-in quantities ({ [sku]: extraQty }), and includeFreightInAvgCost flag.
+ * Pass `orderQuantities` ({ [sku]: qty }) to evaluate an operator-adjusted Simulated PO.
  */
-export function evaluateVendorPO(vendor, allEvaluatedSkus, rawRule, fillInQuantities = {}, includeFreightInAvgCost = true) {
+export function evaluateVendorPO(
+  vendor,
+  allEvaluatedSkus,
+  rawRule,
+  fillInQuantities = {},
+  includeFreightInAvgCost = true,
+  orderQuantities = null
+) {
   const rule = normalizeRule(rawRule, vendor.defaultRule);
   const vendorSkus = allEvaluatedSkus.filter((s) => s.vendorId === vendor.id);
+  const explicitQty = orderQuantities && typeof orderQuantities === "object" && !Array.isArray(orderQuantities);
 
   const lines = [];
   let basePartSubtotal = 0;
@@ -48,7 +57,9 @@ export function evaluateVendorPO(vendor, allEvaluatedSkus, rawRule, fillInQuanti
 
   for (const sku of vendorSkus) {
     const extraQty = Math.max(0, Math.round(Number(fillInQuantities[sku.sku] || 0)));
-    const qty = sku.suggestedOrderQty + extraQty;
+    const qty = explicitQty
+      ? Math.max(0, Math.round(Number(orderQuantities[sku.sku] || 0)))
+      : sku.suggestedOrderQty + extraQty;
     if (qty > 0) {
       const lineBaseCost = round2(qty * sku.baseAvgCost);
       basePartSubtotal = round2(basePartSubtotal + lineBaseCost);
@@ -57,7 +68,7 @@ export function evaluateVendorPO(vendor, allEvaluatedSkus, rawRule, fillInQuanti
         sku: sku.sku,
         name: sku.name,
         suggestedQty: sku.suggestedOrderQty,
-        fillInQty: extraQty,
+        fillInQty: explicitQty ? Math.max(0, qty - sku.suggestedOrderQty) : extraQty,
         qty,
         baseAvgCost: sku.baseAvgCost,
         lineBaseCost,

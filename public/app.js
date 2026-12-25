@@ -1,6 +1,25 @@
 import { CATALOG, VENDORS, VENDOR_BY_ID, CATEGORIES, MONTHS } from "./catalog.js";
 import { DEFAULT_CONTROLS, REORDER_METHODS, evaluateCatalog } from "./reorder.js";
 import { buildDefaultRules, evaluateAllVendorPOs } from "./freight.js";
+import {
+  applyOnOrderAdjustments,
+  addOnOrderAdjustments,
+  buildPlaceOrderDraft,
+  buildSimulatedPoDocument,
+  clearVendorFillIns,
+  clampQty,
+  evaluateSimulatedPO,
+  formatPoNumber,
+  lineQuantitiesFromDraft,
+  nextPoSequence,
+  sanitizePoNumber,
+  submittedPoSummaryFromDocument,
+} from "./po.js";
+import {
+  downloadSimulatedPoPdf,
+  downloadSimulatedPoPng,
+  simulatedPoPngDataUrl,
+} from "./po-export.js";
 
 const METHOD_SHORT = {
   asq: "ASQ",
@@ -19,6 +38,12 @@ const state = {
   sort: { key: "suggestedOrderQty", dir: "desc" },
   advisorMode: "demo",
   openRuleEditors: {},
+  onOrderAdjustments: {},
+  submittedPOs: [],
+  placeOrderDraft: null,
+  viewerDoc: null,
+  lastEvaluation: null,
+  lastVendorPOs: null,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -82,8 +107,15 @@ function initStaticControls() {
     state.methodOverrides = {};
     state.vendorRules = buildDefaultRules(VENDORS);
     state.fillInQuantities = {};
+    state.onOrderAdjustments = {};
+    state.submittedPOs = [];
+    state.placeOrderDraft = null;
+    state.viewerDoc = null;
+    closePlaceOrderModal();
+    closePoViewer();
     syncControlInputs();
     renderAll();
+    runAdvisor();
   });
 
   // Table filters
@@ -325,14 +357,14 @@ function renderDetail(items) {
       </div>
       <div class="val-foot">
         <span>List: <strong>${fmt$2(sku.listPrice)}</strong> · Margin: <strong>${sku.grossMarginPct}%</strong></span>
-        <span>On-Hand: <strong>${fmt$(sku.inventoryValue)}</strong> (${sku.onHand} u)</span>
+        <span>On-Hand: <strong>${fmt$(sku.inventoryValue)}</strong> (${sku.onHand} u) · On Order: <strong>${sku.onOrder}</strong></span>
       </div>
     </div>
 
     <div class="chart-box">
       <div class="chart-head">
         <h3>12-Month Usage Curve (${MONTHS[state.controls.planningMonth]} Planning)</h3>
-        <span class="hint">Min ${sku.reorderPoint} · Max ${sku.targetStock} · Order ${sku.suggestedOrderQty}</span>
+        <span class="hint">Min ${sku.reorderPoint} · Max ${sku.targetStock} · On Order ${sku.onOrder} · Order ${sku.suggestedOrderQty}</span>
       </div>
       <div class="bars">${barsHtml}</div>
       ${spikeNote}
@@ -389,13 +421,17 @@ function renderControllerPOs(vendorPOs) {
 
     const ffLabel = !r.freeFreightEnabled
       ? "Free Freight Rule Disabled"
-      : v.freeFreightUnlocked
+      : v.basePartSubtotal <= 0
+        ? "No open PO lines"
+        : v.freeFreightUnlocked
         ? `✓ Free Freight Unlocked (saved ${fmt$(v.freightSaved)})`
         : `${fmt$(v.toFreeFreight)} away from Free Freight at ${fmt$(r.freeFreightAt)} (save ${fmt$(r.standardFreight)})`;
 
     const vdLabel = !r.volumeDiscountEnabled
       ? "Volume Discount Disabled"
-      : v.volumeDiscountUnlocked
+      : v.basePartSubtotal <= 0
+        ? "No open PO lines"
+        : v.volumeDiscountUnlocked
         ? `✓ ${r.volumeDiscountPct}% Volume Discount Unlocked (-${fmt$(v.volumeDiscountAmount)})`
         : `${fmt$(v.toVolumeDiscount)} away from ${r.volumeDiscountPct}% off at ${fmt$(r.volumeDiscountAt)}`;
 
@@ -452,6 +488,10 @@ function renderControllerPOs(vendorPOs) {
 
         ${fillInsHtml}
 
+        <div class="v-actions">
+          <button type="button" class="place-order-btn" data-place-order="${esc(v.vendorId)}">Place Order</button>
+        </div>
+
         <details class="rule-editor" ${isOpen ? "open" : ""} data-rule-details="${esc(v.vendorId)}">
           <summary>Edit Controller Freight &amp; Pricing Rules</summary>
           <div class="rule-form">
@@ -498,6 +538,10 @@ function renderControllerPOs(vendorPOs) {
     });
   });
 
+  $("vendor-grid").querySelectorAll("button[data-place-order]").forEach((btn) => {
+    btn.addEventListener("click", () => openPlaceOrderModal(btn.dataset.placeOrder));
+  });
+
   // Bind Controller Rule Editors
   $("vendor-grid").querySelectorAll("details[data-rule-details]").forEach((det) => {
     const vid = det.dataset.ruleDetails;
@@ -529,6 +573,20 @@ async function runAdvisor() {
     methodOverrides: state.methodOverrides,
     vendorRules: state.vendorRules,
     fillInQuantities: state.fillInQuantities,
+    onOrderAdjustments: state.onOrderAdjustments,
+    submittedPOs: state.submittedPOs.map((po) => ({
+      poNumber: po.poNumber,
+      submittedAt: po.submittedAt,
+      vendorId: po.vendorId,
+      vendorName: po.vendorName,
+      lineCount: po.lineCount,
+      totalOrderUnits: po.totalOrderUnits,
+      basePartSubtotal: po.basePartSubtotal,
+      freightCost: po.freightCost,
+      volumeDiscountAmount: po.volumeDiscountAmount,
+      netLandedTotal: po.netLandedTotal,
+      includeFreightInAvgCost: po.includeFreightInAvgCost,
+    })),
     focus: $("advisor-focus").value.trim(),
   };
 
@@ -594,9 +652,269 @@ async function runAdvisor() {
   }
 }
 
+function currentCatalog() {
+  return applyOnOrderAdjustments(CATALOG, state.onOrderAdjustments);
+}
+
+function renderSubmittedPoLog() {
+  const log = state.submittedPOs;
+  $("po-log-meta").textContent = log.length
+    ? `${log.length} simulated PO${log.length === 1 ? "" : "s"} this session · ${fmt$(log.reduce((s, p) => s + p.netLandedTotal, 0))} landed`
+    : "No simulated POs placed yet.";
+
+  if (!log.length) {
+    $("submitted-po-log").innerHTML = `<div class="po-log-empty">Place an order from a Vendor PO Optimizer card to log a Simulated PO and update On Order quantities.</div>`;
+    return;
+  }
+
+  $("submitted-po-log").innerHTML = log.map((po, idx) => `
+    <div class="po-log-row">
+      <div><span class="po-log-k">PO #</span><strong>${esc(po.poNumber)}</strong></div>
+      <div><span class="po-log-k">Supplier / Time</span>${esc(po.vendorName)}<div class="sub-cost">${esc(po.submittedAtLabel || po.submittedAt)}</div></div>
+      <div><span class="po-log-k">Lines</span>${po.lineCount}</div>
+      <div><span class="po-log-k">Base Subtotal</span>${fmt$2(po.basePartSubtotal)}</div>
+      <div><span class="po-log-k">Freight</span>${fmt$2(po.freightCost)}</div>
+      <div><span class="po-log-k">Volume Disc.</span>${po.volumeDiscountAmount > 0 ? "-" + fmt$2(po.volumeDiscountAmount) : fmt$2(0)}</div>
+      <div><span class="po-log-k">Landed Total</span><strong>${fmt$2(po.netLandedTotal)}</strong></div>
+      <div class="po-log-actions">
+        <button type="button" class="ghost small" data-preview-po="${idx}">Preview</button>
+        <button type="button" class="ghost small" data-pdf-po="${idx}">PDF</button>
+        <button type="button" class="ghost small" data-png-po="${idx}">PNG</button>
+      </div>
+    </div>
+  `).join("");
+
+  $("submitted-po-log").querySelectorAll("button[data-preview-po]").forEach((btn) => {
+    btn.addEventListener("click", () => openPoViewer(state.submittedPOs[Number(btn.dataset.previewPo)]?.document));
+  });
+  $("submitted-po-log").querySelectorAll("button[data-pdf-po]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const doc = state.submittedPOs[Number(btn.dataset.pdfPo)]?.document;
+      if (doc) downloadSimulatedPoPdf(doc);
+    });
+  });
+  $("submitted-po-log").querySelectorAll("button[data-png-po]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const doc = state.submittedPOs[Number(btn.dataset.pngPo)]?.document;
+      if (doc) downloadSimulatedPoPng(doc);
+    });
+  });
+}
+
+function draftTotals(draft) {
+  const vendor = VENDORS.find((v) => v.id === draft.vendorId);
+  const evaluation = state.lastEvaluation;
+  return evaluateSimulatedPO(
+    vendor,
+    evaluation.items,
+    state.vendorRules[vendor.id] || vendor.defaultRule,
+    lineQuantitiesFromDraft(draft.lines),
+    state.controls.includeFreightInAvgCost
+  );
+}
+
+function currentDraftDocument() {
+  const draft = state.placeOrderDraft;
+  if (!draft) return null;
+  const po = draftTotals(draft);
+  return buildSimulatedPoDocument(
+    {
+      ...po,
+      poNumber: sanitizePoNumber(draft.poNumber, nextPoSequence(state.submittedPOs)),
+      vendorId: po.vendorId,
+      vendorName: po.vendorName,
+    },
+    { includeFreightInAvgCost: state.controls.includeFreightInAvgCost }
+  );
+}
+
+function renderPlaceOrderModal() {
+  const draft = state.placeOrderDraft;
+  if (!draft) return;
+  const po = draftTotals(draft);
+  const doc = currentDraftDocument();
+  const png = simulatedPoPngDataUrl(doc);
+  const addable = draft.addable.filter((row) => !draft.lines.some((l) => l.sku === row.sku));
+
+  $("place-order-sub").textContent = `${draft.vendorName} · Review suggested lines and fill-ins, then submit to update On Order.`;
+  $("place-order-body").innerHTML = `
+    <div class="po-review-meta">
+      <label for="po-number-input">Simulated PO Number
+        <input type="text" id="po-number-input" maxlength="32" value="${esc(draft.poNumber)}" />
+      </label>
+      <label>Valuation Basis
+        <input type="text" value="${esc(doc.valuationBasis)}" readonly />
+      </label>
+    </div>
+    <div class="table-scroll" style="max-height:280px">
+      <table class="po-line-table">
+        <thead>
+          <tr>
+            <th class="l">SKU / Part</th>
+            <th class="col-meta">Suggested</th>
+            <th class="col-meta">Fill-In</th>
+            <th>Qty</th>
+            <th class="col-meta">Unit Base Avg</th>
+            <th class="col-ext">Extended Base</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${draft.lines.map((line) => `
+            <tr>
+              <td class="l"><div class="sku-cell"><span class="sku-code">${esc(line.sku)}</span><span class="sku-name">${esc(line.name)}</span><span class="sku-ext">${fmt$2(clampQty(line.qty) * line.baseAvgCost)}</span></div></td>
+              <td class="col-meta">${line.suggestedQty}</td>
+              <td class="col-meta">${line.fillInQty}</td>
+              <td><input type="number" min="0" max="9999" step="1" data-po-qty="${esc(line.sku)}" value="${clampQty(line.qty)}" /></td>
+              <td class="col-meta">${fmt$2(line.baseAvgCost)}</td>
+              <td class="col-ext">${fmt$2(clampQty(line.qty) * line.baseAvgCost)}</td>
+            </tr>
+          `).join("") || `<tr><td colspan="6" class="l" style="color:var(--muted)">No suggested lines. Add a fill-in SKU below.</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+    <div class="po-add-row">
+      <label class="grow" for="po-add-sku">Add Fill-In SKU
+        <select id="po-add-sku">
+          <option value="">Select a supplier SKU...</option>
+          ${addable.map((row) => `<option value="${esc(row.sku)}">${esc(row.sku)} · ${esc(row.name)}</option>`).join("")}
+        </select>
+      </label>
+      <button type="button" class="ghost" id="btn-add-po-sku">Add Line</button>
+    </div>
+    <div class="po-finance">
+      <div class="v-line"><span>Base Part Subtotal</span><strong>${fmt$2(po.basePartSubtotal)}</strong></div>
+      <div class="v-line"><span>Inbound Freight (separate)</span><span>${po.freightCost === 0 && po.basePartSubtotal > 0 ? "$0.00 (Free)" : fmt$2(po.freightCost)}</span></div>
+      <div class="v-line"><span>Volume Discount</span><span>${po.volumeDiscountAmount > 0 ? "-" + fmt$2(po.volumeDiscountAmount) : "$0.00"}</span></div>
+      <div class="v-line"><span>${esc(po.rule?.specialAdjustmentEnabled ? po.rule.specialAdjustmentLabel : "Special Adjustment")}</span><span>${po.specialAdjustmentAmount ? ((po.specialAdjustmentAmount > 0 ? "+" : "-") + fmt$2(Math.abs(po.specialAdjustmentAmount))) : "$0.00"}</span></div>
+      <div class="v-line total"><span>Landed Total</span><strong>${fmt$2(po.netLandedTotal)}</strong></div>
+    </div>
+    <div class="po-preview-wrap">
+      <img id="place-order-preview" alt="Simulated Purchase Order preview" src="${png}" />
+    </div>
+    <div class="po-modal-actions">
+      <button type="button" class="ghost" id="btn-draft-pdf">Download PDF</button>
+      <button type="button" class="ghost" id="btn-draft-png">Download PNG</button>
+      <button type="button" class="primary" id="btn-submit-po" ${po.lineCount ? "" : "disabled"}>Submit Simulated PO</button>
+    </div>
+  `;
+
+  $("po-number-input").addEventListener("change", (e) => {
+    draft.poNumber = e.target.value;
+    renderPlaceOrderModal();
+  });
+  $("po-number-input").addEventListener("input", (e) => {
+    draft.poNumber = e.target.value;
+  });
+  $("place-order-body").querySelectorAll("input[data-po-qty]").forEach((inp) => {
+    inp.addEventListener("change", () => {
+      const sku = inp.dataset.poQty;
+      const line = draft.lines.find((l) => l.sku === sku);
+      if (!line) return;
+      line.qty = clampQty(inp.value);
+      line.fillInQty = Math.max(0, line.qty - line.suggestedQty);
+      renderPlaceOrderModal();
+    });
+  });
+  $("btn-add-po-sku").addEventListener("click", () => {
+    const sku = $("po-add-sku").value;
+    const row = draft.addable.find((r) => r.sku === sku);
+    if (!row) return;
+    draft.lines.push({ ...row, qty: 1, fillInQty: 1 });
+    renderPlaceOrderModal();
+  });
+  $("btn-draft-pdf").addEventListener("click", () => downloadSimulatedPoPdf(currentDraftDocument()));
+  $("btn-draft-png").addEventListener("click", () => downloadSimulatedPoPng(currentDraftDocument()));
+  $("btn-submit-po").addEventListener("click", submitSimulatedPO);
+}
+
+function openPlaceOrderModal(vendorId) {
+  const vendor = VENDORS.find((v) => v.id === vendorId);
+  const vendorPO = state.lastVendorPOs?.vendors.find((v) => v.vendorId === vendorId);
+  if (!vendor || !state.lastEvaluation) return;
+  const built = buildPlaceOrderDraft(vendor, state.lastEvaluation.items, state.fillInQuantities, vendorPO);
+  state.placeOrderDraft = {
+    vendorId,
+    vendorName: vendor.name,
+    poNumber: formatPoNumber(nextPoSequence(state.submittedPOs)),
+    lines: built.lines.map((l) => ({ ...l })),
+    addable: built.addable.map((l) => ({ ...l })),
+  };
+  $("place-order-overlay").classList.remove("hidden");
+  renderPlaceOrderModal();
+}
+
+function closePlaceOrderModal() {
+  state.placeOrderDraft = null;
+  $("place-order-overlay")?.classList.add("hidden");
+}
+
+function submitSimulatedPO() {
+  const draft = state.placeOrderDraft;
+  if (!draft) return;
+  const po = draftTotals(draft);
+  if (!po.lineCount) return;
+  const submittedAt = new Date().toISOString();
+  const doc = buildSimulatedPoDocument(
+    {
+      ...po,
+      poNumber: sanitizePoNumber(draft.poNumber, nextPoSequence(state.submittedPOs)),
+    },
+    { includeFreightInAvgCost: state.controls.includeFreightInAvgCost, submittedAt }
+  );
+  state.onOrderAdjustments = addOnOrderAdjustments(state.onOrderAdjustments, doc.lines);
+  state.fillInQuantities = clearVendorFillIns(state.fillInQuantities, CATALOG, draft.vendorId);
+  state.submittedPOs = [
+    ...state.submittedPOs,
+    {
+      ...submittedPoSummaryFromDocument(doc),
+      submittedAtLabel: doc.submittedAtLabel,
+      document: doc,
+    },
+  ];
+  closePlaceOrderModal();
+  renderAll();
+  runAdvisor();
+}
+
+function openPoViewer(doc) {
+  if (!doc) return;
+  state.viewerDoc = doc;
+  $("po-viewer-title").textContent = `${doc.poNumber} · ${doc.vendorName}`;
+  $("po-viewer-png").src = simulatedPoPngDataUrl(doc);
+  $("po-viewer-overlay").classList.remove("hidden");
+}
+
+function closePoViewer() {
+  state.viewerDoc = null;
+  $("po-viewer-overlay")?.classList.add("hidden");
+}
+
+function bindPlaceOrderChrome() {
+  $("btn-close-place-order").addEventListener("click", closePlaceOrderModal);
+  $("place-order-overlay").addEventListener("click", (e) => {
+    if (e.target === $("place-order-overlay")) closePlaceOrderModal();
+  });
+  $("btn-close-po-viewer").addEventListener("click", closePoViewer);
+  $("po-viewer-overlay").addEventListener("click", (e) => {
+    if (e.target === $("po-viewer-overlay")) closePoViewer();
+  });
+  $("btn-viewer-pdf").addEventListener("click", () => {
+    if (state.viewerDoc) downloadSimulatedPoPdf(state.viewerDoc);
+  });
+  $("btn-viewer-png").addEventListener("click", () => {
+    if (state.viewerDoc) downloadSimulatedPoPng(state.viewerDoc);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      closePlaceOrderModal();
+      closePoViewer();
+    }
+  });
+}
+
 function renderAll() {
   syncControlInputs();
-  const evaluation = evaluateCatalog(CATALOG, state.controls, state.methodOverrides);
+  const evaluation = evaluateCatalog(currentCatalog(), state.controls, state.methodOverrides);
   const vendorPOs = evaluateAllVendorPOs(
     VENDORS,
     evaluation.items,
@@ -604,12 +922,16 @@ function renderAll() {
     state.fillInQuantities,
     state.controls.includeFreightInAvgCost
   );
+  state.lastEvaluation = evaluation;
+  state.lastVendorPOs = vendorPOs;
   renderKpis(evaluation.summary, vendorPOs);
   renderTable(evaluation.items);
   renderDetail(evaluation.items);
   renderControllerPOs(vendorPOs);
+  renderSubmittedPoLog();
 }
 
 initStaticControls();
+bindPlaceOrderChrome();
 renderAll();
 runAdvisor();

@@ -32,8 +32,14 @@ Switch globally between **Auto-Select** or any individual method, or click to ov
 ![Controller Freight & Pricing Rules](docs/preview-controller.png)
 - Configure supplier freight and volume-discount thresholds per vendor: **"Free Freight at $X"** (vs. standard freight charge), **"Volume Discount Y% at $Z"**, and optional **Special Controller Adjustments** (flat liftgate/hazmat fees or early-pay % rebates).
 - Shows live progress bars, exact dollars needed to unlock the next break, and **Fill-in suggestions** — healthy, fast-turning SKUs from the same vendor you can pull forward to reach the next Free Freight or Volume Discount break with zero obsolescence risk.
+- **Place Order workflow:** each vendor card opens an operator review drawer pre-filled with suggested reorder lines and active fill-in quantities. Adjust or zero-out lines, add fill-in SKUs, and watch **Base Part Subtotal**, **Inbound Freight**, **Volume Discount**, and **Landed Total** recalculate live. Submit a sequential Simulated PO (`PO-2026-1001`, `PO-2026-1002`, …) to move quantities into On Order and refresh KPIs, the catalog, SKU detail, Vendor PO cards, and the AI Advisor.
 
-### 5. AI Purchasing & Inventory Control Advisor (`src/advisor.js`, `src/live.js`, `src/scrub.js`)
+### 5. Submitted PO Log & downloadable Simulated PO (PDF & PNG)
+- Session log of every simulated PO: PO #, date/time, supplier, line count, Base Subtotal, Freight, Volume Discount, and Landed Total.
+- Preview or download a watermarked **SIMULATED DEMO PO** as a client-side PDF (`%PDF-1.4`, zero external libraries) or PNG rendered from an HTML5 canvas.
+- **Reset Defaults** clears controls, fill-ins, simulated on-order adjustments, and the submitted PO log.
+
+### 6. AI Purchasing & Inventory Control Advisor (`src/advisor.js`, `src/live.js`, `src/scrub.js`)
 - **$0 Demo Mode:** Generates a deterministic, branch-manager-ready Weekly Purchasing & Obsolescence Brief (Stockout Rescues, Freight Consolidations, Unusual-Usage Spike Saves, and Obsolete Liquidation Actions).
 - **BYOK Live AI Mode:** Optionally supply an OpenAI, Anthropic, or xAI key for a single PII-scrubbed call; keys are never stored or logged.
 
@@ -52,8 +58,8 @@ Switch globally between **Auto-Select** or any individual method, or click to ov
 ## Architecture & Local Development
 
 - **Runtime:** Cloudflare Workers + Static Assets (`wrangler.jsonc`), zero production npm dependencies.
-- **API:** `GET /api/health`, `GET|POST /api/inventory`, `POST /api/advisor`.
-- **Tests:** 19 automated `node:test` unit, Worker integration, PII-scrubbing, and clean-room firewall tests.
+- **API:** `GET /api/health`, `GET|POST /api/inventory`, `POST /api/advisor`. POST bodies accept optional `onOrderAdjustments` (`sku → extraOnOrderQty`) and a `submittedPOs` summary so `$0 Demo Mode` and BYOK Live AI briefs reflect live on-order quantities and recently placed simulated POs.
+- **Tests:** automated `node:test` unit, Simulated PO math, PDF export, Worker integration, PII-scrubbing, and clean-room firewall tests.
 
 ```bash
 npm install
