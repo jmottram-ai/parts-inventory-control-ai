@@ -4,17 +4,18 @@
  *
  *   GET  /api/health
  *   GET  /api/inventory?obsolescenceMonths=&leadTimeDays=&reviewCycleDays=&safetyStockDays=&planningMonth=&globalMethod=&includeFreightInAvgCost=
- *   POST /api/inventory   { controls?, methodOverrides?, vendorRules?, fillInQuantities? }
- *   POST /api/advisor     { mode?: "demo"|"live", provider?, apiKey?, model?, controls?, methodOverrides?, vendorRules?, fillInQuantities?, focus? }
+ *   POST /api/inventory   { controls?, methodOverrides?, vendorRules?, fillInQuantities?, onOrderAdjustments?, submittedPOs? }
+ *   POST /api/advisor     { mode?: "demo"|"live", provider?, apiKey?, model?, controls?, methodOverrides?, vendorRules?, fillInQuantities?, onOrderAdjustments?, submittedPOs?, focus? }
  */
 import { CATALOG, VENDORS, CATEGORIES, MONTHS } from "./catalog.js";
 import { evaluateCatalog, normalizeControls, REORDER_METHODS } from "./reorder.js";
 import { buildDefaultRules, evaluateAllVendorPOs } from "./freight.js";
+import { applyOnOrderAdjustments, normalizeOnOrderAdjustments, normalizeSubmittedPOs } from "./po.js";
 import { buildPurchasingBrief } from "./advisor.js";
 import { runLiveAdvisor, AdvisorError, PROVIDERS, DEFAULT_MODELS } from "./live.js";
 import { scrubPii, totalRedactions } from "./scrub.js";
 
-export const MAX_BODY_BYTES = 24000;
+export const MAX_BODY_BYTES = 32000;
 export const MAX_FOCUS_CHARS = 500;
 
 
@@ -91,8 +92,23 @@ function controlsFromUrl(url) {
   return normalizeControls(raw);
 }
 
-function buildInventoryPayload(controls, methodOverrides = {}, vendorRules = {}, fillInQuantities = {}) {
-  const evaluation = evaluateCatalog(CATALOG, controls, methodOverrides);
+function sessionStateFromBody(body = {}) {
+  return {
+    onOrderAdjustments: normalizeOnOrderAdjustments(body.onOrderAdjustments || {}, CATALOG),
+    submittedPOs: normalizeSubmittedPOs(body.submittedPOs),
+  };
+}
+
+function buildInventoryPayload(
+  controls,
+  methodOverrides = {},
+  vendorRules = {},
+  fillInQuantities = {},
+  onOrderAdjustments = {},
+  submittedPOs = []
+) {
+  const catalog = applyOnOrderAdjustments(CATALOG, onOrderAdjustments);
+  const evaluation = evaluateCatalog(catalog, controls, methodOverrides);
   const rules = { ...buildDefaultRules(VENDORS), ...(vendorRules || {}) };
   const vendorPOs = evaluateAllVendorPOs(
     VENDORS,
@@ -106,6 +122,8 @@ function buildInventoryPayload(controls, methodOverrides = {}, vendorRules = {},
     summary: evaluation.summary,
     items: evaluation.items,
     vendorPOs,
+    onOrderAdjustments: normalizeOnOrderAdjustments(onOrderAdjustments, CATALOG),
+    submittedPOs: normalizeSubmittedPOs(submittedPOs),
     facets: {
       categories: CATEGORIES,
       vendors: VENDORS,
@@ -138,8 +156,10 @@ export async function handleAdvisor(request, fetchImpl = fetch) {
   const methodOverrides = body.methodOverrides && typeof body.methodOverrides === "object" ? body.methodOverrides : {};
   const vendorRules = body.vendorRules && typeof body.vendorRules === "object" ? body.vendorRules : {};
   const fillInQuantities = body.fillInQuantities && typeof body.fillInQuantities === "object" ? body.fillInQuantities : {};
+  const { onOrderAdjustments, submittedPOs } = sessionStateFromBody(body);
 
-  const evaluation = evaluateCatalog(CATALOG, controls, methodOverrides);
+  const catalog = applyOnOrderAdjustments(CATALOG, onOrderAdjustments);
+  const evaluation = evaluateCatalog(catalog, controls, methodOverrides);
   const rules = { ...buildDefaultRules(VENDORS), ...vendorRules };
   const vendorPOs = evaluateAllVendorPOs(
     VENDORS,
@@ -150,7 +170,7 @@ export async function handleAdvisor(request, fetchImpl = fetch) {
   );
 
   const scrubbed = scrubPii(focus);
-  const baseBrief = buildPurchasingBrief(evaluation, vendorPOs, scrubbed.text);
+  const baseBrief = buildPurchasingBrief(evaluation, vendorPOs, scrubbed.text, submittedPOs);
 
   if (mode === "demo") {
     return json({
@@ -230,7 +250,15 @@ export async function handleRequest(request, env, fetchImpl = fetch) {
     if (parsed.error) return parsed.error;
     const b = parsed.body;
     const controls = normalizeControls(b.controls || {});
-    return json(buildInventoryPayload(controls, b.methodOverrides, b.vendorRules, b.fillInQuantities));
+    const { onOrderAdjustments, submittedPOs } = sessionStateFromBody(b);
+    return json(buildInventoryPayload(
+      controls,
+      b.methodOverrides,
+      b.vendorRules,
+      b.fillInQuantities,
+      onOrderAdjustments,
+      submittedPOs
+    ));
   }
 
   if (path === "/api/advisor" && request.method === "POST") {

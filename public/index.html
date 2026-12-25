@@ -183,6 +183,18 @@
       <div class="vendor-grid" id="vendor-grid"></div>
     </section>
 
+    <!-- Submitted Simulated PO Log -->
+    <section class="card submitted-po-section" id="submitted-po-section" aria-label="Submitted Simulated PO Log">
+      <div class="card-head">
+        <div>
+          <h2>Submitted PO Log</h2>
+          <p class="hint">Simulated purchase orders placed this session. Ordered quantities move into On Order so the live dashboard, KPIs, catalog, and advisor recalculate immediately. Preview or download each Simulated PO as PDF or PNG.</p>
+        </div>
+        <div class="po-log-meta" id="po-log-meta">No simulated POs placed yet.</div>
+      </div>
+      <div id="submitted-po-log" class="submitted-po-log"></div>
+    </section>
+
     <!-- AI Purchasing & Inventory Control Advisor -->
     <section class="card advisor-section" aria-label="AI Purchasing Advisor">
       <div class="card-head">
@@ -226,6 +238,38 @@
   <footer class="footer">
     <span>Parts Inventory &amp; Controls AI · Built by Jason Mottram · 100% synthetic aftermarket parts data · Cloudflare Workers</span>
   </footer>
+
+  <div class="modal-overlay hidden" id="place-order-overlay" role="dialog" aria-modal="true" aria-labelledby="place-order-title">
+    <div class="modal-drawer" id="place-order-modal">
+      <div class="modal-head">
+        <div>
+          <h2 id="place-order-title">Review Simulated Purchase Order</h2>
+          <p class="hint" id="place-order-sub">Adjust quantities, then submit to move units onto On Order.</p>
+        </div>
+        <button type="button" class="ghost" id="btn-close-place-order">Close</button>
+      </div>
+      <div class="modal-body" id="place-order-body"></div>
+    </div>
+  </div>
+
+  <div class="modal-overlay hidden" id="po-viewer-overlay" role="dialog" aria-modal="true" aria-labelledby="po-viewer-title">
+    <div class="modal-drawer modal-drawer-wide" id="po-viewer-modal">
+      <div class="modal-head">
+        <div>
+          <h2 id="po-viewer-title">Simulated PO Preview</h2>
+          <p class="hint" id="po-viewer-sub">Watermarked demo document. Download as PDF or PNG.</p>
+        </div>
+        <div class="modal-head-actions">
+          <button type="button" class="ghost" id="btn-viewer-pdf">Download PDF</button>
+          <button type="button" class="ghost" id="btn-viewer-png">Download PNG</button>
+          <button type="button" class="ghost" id="btn-close-po-viewer">Close</button>
+        </div>
+      </div>
+      <div class="modal-body po-preview-body">
+        <img id="po-viewer-png" alt="Simulated Purchase Order preview" />
+      </div>
+    </div>
+  </div>
 
   <script type="module" src="/app.js"></script>
   <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "53a13737f1c449678388060961bcebe1"}'></script><!-- End Cloudflare Web Analytics -->

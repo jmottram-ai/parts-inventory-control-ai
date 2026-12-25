@@ -88,6 +88,107 @@ test("HTTP requests redirect to HTTPS with 301 except localhost", async () => {
   assert.equal(local.status, 200);
 });
 
+test("POST /api/inventory applies onOrderAdjustments and echoes submittedPOs", async () => {
+  const baselineRes = await handleRequest(new Request("https://example.test/api/inventory", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ controls: { includeFreightInAvgCost: true } }),
+  }), {});
+  const baseline = await baselineRes.json();
+  const target = baseline.items.find((s) => s.suggestedOrderQty > 0);
+  assert.ok(target);
+
+  const res = await handleRequest(new Request("https://example.test/api/inventory", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      controls: { includeFreightInAvgCost: true },
+      onOrderAdjustments: { [target.sku]: target.suggestedOrderQty },
+      submittedPOs: [{
+        poNumber: "PO-2026-1001",
+        submittedAt: "2026-12-25T12:00:00.000Z",
+        vendorId: target.vendorId,
+        vendorName: "Heartland Filter & PM",
+        lineCount: 1,
+        basePartSubtotal: 100,
+        freightCost: 0,
+        volumeDiscountAmount: 0,
+        netLandedTotal: 100,
+      }],
+    }),
+  }), {});
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  const after = data.items.find((s) => s.sku === target.sku);
+  assert.equal(after.onOrder, (target.onOrder || 0) + target.suggestedOrderQty);
+  assert.ok(after.suggestedOrderQty < target.suggestedOrderQty);
+  assert.equal(data.onOrderAdjustments[target.sku], target.suggestedOrderQty);
+  assert.equal(data.submittedPOs[0].poNumber, "PO-2026-1001");
+  assert.ok(data.summary.orderLineCount <= baseline.summary.orderLineCount);
+});
+
+test("POST /api/advisor reflects onOrderAdjustments and submittedPOs in Demo and Live payloads", async () => {
+  const inventory = await (await handleRequest(new Request("https://example.test/api/inventory"), {})).json();
+  const target = inventory.items.find((s) => s.suggestedOrderQty > 0);
+  const submittedPOs = [{
+    poNumber: "PO-2026-1001",
+    submittedAt: "2026-12-25T12:00:00.000Z",
+    vendorId: target.vendorId,
+    vendorName: "Crestline Hydraulic Supply",
+    lineCount: 2,
+    basePartSubtotal: 800,
+    freightCost: 0,
+    volumeDiscountAmount: 40,
+    netLandedTotal: 760,
+  }];
+
+  const demoRes = await handleRequest(new Request("https://example.test/api/advisor", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      mode: "demo",
+      onOrderAdjustments: { [target.sku]: target.suggestedOrderQty },
+      submittedPOs,
+    }),
+  }), {});
+  assert.equal(demoRes.status, 200);
+  const demo = await demoRes.json();
+  assert.equal(demo.submittedPoCount, 1);
+  assert.match(demo.executiveSummary, /PO-2026-1001/);
+  assert.match(demo.executiveSummary, /on order/i);
+  const rescue = demo.stockoutRescues.find((r) => r.sku === target.sku);
+  if (rescue) assert.ok(rescue.suggestedOrderQty < target.suggestedOrderQty);
+
+  let livePayload = "";
+  const mockFetch = async (_url, init) => {
+    livePayload = init.body;
+    return new Response(JSON.stringify({
+      choices: [{
+        message: {
+          content: JSON.stringify({
+            headline: "Live Refined Brief",
+            executiveSummary: "Refined summary grounded in metrics.",
+            operatorNotes: ["On-order quantities already cover the placed PO."],
+          }),
+        },
+      }],
+    }), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  const liveRes = await handleRequest(new Request("https://example.test/api/advisor", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      mode: "live",
+      provider: "openai",
+      apiKey: "sk-test-key-1234567890",
+      onOrderAdjustments: { [target.sku]: target.suggestedOrderQty },
+      submittedPOs,
+    }),
+  }), {}, mockFetch);
+  assert.equal(liveRes.status, 200);
+  assert.match(livePayload, /PO-2026-1001/);
+});
+
 test("GET /sitemap.xml and /robots.txt return 200 with HSTS", async () => {
   const sm = await handleRequest(new Request("https://inventory.jmottram-ai.com/sitemap.xml"));
   assert.equal(sm.status, 200);

@@ -62,6 +62,9 @@ export async function runLiveAdvisor({ provider, apiKey, model, baseBrief, focus
     freightConsolidations: baseBrief.freightConsolidations,
     unusualUsageSaves: baseBrief.unusualUsageSaves,
     obsolescenceActions: baseBrief.obsolescenceActions.slice(0, 5),
+    submittedPOs: Array.isArray(baseBrief.submittedPOs) ? baseBrief.submittedPOs.slice(0, 8) : [],
+    submittedPoCount: baseBrief.submittedPoCount || 0,
+    submittedPoLandedTotal: baseBrief.submittedPoLandedTotal || 0,
   };
 
   let rawText = "";
