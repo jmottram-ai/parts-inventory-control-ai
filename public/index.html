@@ -3,25 +3,26 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Parts Inventory &amp; Controls AI · Jason Mottram</title>
-  <meta name="description" content="Heavy-equipment aftermarket parts inventory controls: ASQ, 5-High, Seasonality, Unusual Usage detection, Average Cost with landed freight toggle, editable obsolescence &amp; ordering controls, controller freight/volume discount rules, and $0 Demo Mode AI Purchasing Advisor." />
+  <title>Parts Inventory Reorder Tool | Jason Mottram</title>
+  <meta name="description" content="A parts inventory reorder tool: four reorder methods, landed freight cost, obsolescence checks, and supplier freight breaks. Synthetic data." />
+  <link rel="canonical" href="https://inventory.jmottram-ai.com/" />
   <!-- Open Graph / LinkedIn link preview -->
   <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Jason Mottram · Applied AI Portfolio" />
   <meta property="og:url" content="https://inventory.jmottram-ai.com/" />
-  <meta property="og:title" content="Parts Inventory &amp; Controls AI · Aftermarket Reorder Engine" />
-  <meta property="og:description" content="Aftermarket parts inventory controls: reorder engine, landed freight costing, and a controller PO optimizer, with a $0 Demo Mode AI purchasing advisor. Synthetic data." />
+  <meta property="og:title" content="Parts Inventory Reorder Tool | Jason Mottram" />
+  <meta property="og:description" content="A parts inventory reorder tool: four reorder methods, landed freight cost, obsolescence checks, and supplier freight breaks. Synthetic data." />
   <meta property="og:image" content="https://inventory.jmottram-ai.com/og-preview.png" />
   <meta property="og:image:type" content="image/png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Parts Inventory &amp; Controls AI · Aftermarket Reorder Engine live demo" />
-  <meta property="og:site_name" content="Jason Mottram · Applied AI Portfolio" />
+  <meta property="og:image:alt" content="Parts inventory reorder matrix with stock status and reorder quantities" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Parts Inventory &amp; Controls AI · Aftermarket Reorder Engine" />
-  <meta name="twitter:description" content="Aftermarket parts inventory controls: reorder engine, landed freight costing, and a controller PO optimizer, with a $0 Demo Mode AI purchasing advisor. Synthetic data." />
+  <meta name="twitter:title" content="Parts Inventory Reorder Tool | Jason Mottram" />
+  <meta name="twitter:description" content="A parts inventory reorder tool: four reorder methods, landed freight cost, obsolescence checks, and supplier freight breaks. Synthetic data." />
   <meta name="twitter:image" content="https://inventory.jmottram-ai.com/og-preview.png" />
+  <meta name="twitter:image:alt" content="Parts inventory reorder matrix with stock status and reorder quantities" />
   <meta name="author" content="Jason Mottram" />
-  <link rel="canonical" href="https://inventory.jmottram-ai.com/" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -30,17 +31,9 @@
     "url": "https://inventory.jmottram-ai.com/",
     "applicationCategory": "BusinessApplication",
     "operatingSystem": "Web",
-    "description": "A parts inventory and controls workbench for heavy-equipment parts departments and controllers: four reorder methods, landed freight costing, obsolescence controls, and a controller PO optimizer on synthetic data.",
-    "author": {
-      "@type": "Person",
-      "name": "Jason Mottram",
-      "url": "https://jmottram-ai.com/"
-    },
-    "offers": {
-      "@type": "Offer",
-      "price": "0",
-      "priceCurrency": "USD"
-    }
+    "description": "A parts inventory reorder tool with four reorder methods, landed freight cost, obsolescence controls, and a supplier freight and volume-break check. Synthetic data.",
+    "author": { "@type": "Person", "@id": "https://jmottram-ai.com/#jason", "name": "Jason Mottram", "url": "https://jmottram-ai.com/" },
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
   }
   </script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2L3 7v10l9 5 9-5V7l-9-5Z' fill='%230b1630' stroke='%2338bdf8' stroke-width='2'/%3E%3Ccircle cx='12' cy='7' r='2.5' fill='%2322c55e'/%3E%3C/svg%3E" />
@@ -63,6 +56,7 @@
     </div>
     <div class="badges">
       <a class="badge badge-home" href="https://jmottram-ai.com" aria-label="Back to jmottram-ai.com home">← jmottram-ai.com</a>
+      <a class="badge badge-link" href="https://jmottram-ai.com/tools/parts-inventory-reorder/">How this works</a>
       <span class="badge badge-demo">$0 Demo Mode</span>
       <a class="badge badge-link" href="https://github.com/jmottram-ai/parts-inventory-control-ai" target="_blank" rel="noopener">GitHub Repo</a>
       <a class="badge badge-link" href="https://github.com/jmottram-ai" target="_blank" rel="noopener">Portfolio</a>
@@ -78,20 +72,20 @@
       <div class="controls-row">
         <div class="ctrl-group">
           <span class="lbl">Reorder Style (Global)</span>
-          <div class="seg" id="method-seg" role="group" aria-label="Global reorder method"></div>
+          <div class="seg" id="method-seg" role="group" aria-label="Global reorder method"><button type="button" data-method="auto" class="active">Auto-Select</button><button type="button" data-method="asq">ASQ (12-Mo Avg)</button><button type="button" data-method="five_high">5-High</button><button type="button" data-method="seasonality">Seasonality</button><button type="button" data-method="unusual_usage">Unusual Usage</button></div>
         </div>
 
         <div class="ctrl-group">
           <span class="lbl">Valuation Basis · Inbound Freight</span>
           <button type="button" id="freight-toggle-btn" class="toggle-btn active" aria-pressed="true">
             <span class="dot"></span>
-            <span id="freight-toggle-text">Include Freight in Avg Cost: ON</span>
+            <span id="freight-toggle-text">Include Freight in Avg Cost: ON (Landed)</span>
           </button>
         </div>
 
         <div class="ctrl-group grow-sm">
           <label for="ctrl-planning-month">Planning Month
-            <select id="ctrl-planning-month"></select>
+            <select id="ctrl-planning-month"><option value="0">Jan</option><option value="1">Feb</option><option value="2">Mar</option><option value="3">Apr</option><option value="4">May</option><option value="5">Jun</option><option value="6">Jul</option><option value="7">Aug</option><option value="8">Sep</option><option value="9">Oct</option><option value="10">Nov</option><option value="11" selected>Dec</option></select>
           </label>
         </div>
 
@@ -135,8 +129,8 @@
             <p class="hint" id="table-hint">Click any SKU to inspect its 12-month usage curve, Average Cost breakdown, and method override.</p>
           </div>
           <div class="table-filters">
-            <select id="flt-category" aria-label="Filter by category"></select>
-            <select id="flt-vendor" aria-label="Filter by vendor"></select>
+            <select id="flt-category" aria-label="Filter by category"><option value="all">All Categories</option><option value="Filters &amp; PM">Filters &amp; PM</option><option value="Hydraulics">Hydraulics</option><option value="Undercarriage">Undercarriage</option><option value="Cooling &amp; Electrical">Cooling &amp; Electrical</option><option value="Ground Engaging &amp; Wear">Ground Engaging &amp; Wear</option></select>
+            <select id="flt-vendor" aria-label="Filter by vendor"><option value="all">All Suppliers</option><option value="VND-FLT">Heartland Filter &amp; PM</option><option value="VND-HYD">Crestline Hydraulic Supply</option><option value="VND-UND">Midland Undercarriage Co.</option><option value="VND-ELC">Summit Electrical &amp; Cooling</option></select>
             <select id="flt-status" aria-label="Filter by status">
               <option value="all">All Statuses</option>
               <option value="Stockout Risk">Stockout Risk</option>

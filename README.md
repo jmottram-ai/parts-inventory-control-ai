@@ -1,6 +1,8 @@
 # Parts Inventory & Controls AI
 
-**Live Demo:** [https://inventory.jmottram-ai.com](https://inventory.jmottram-ai.com) · **$0 Demo Mode (no API key required)** · Optional BYOK Live AI (OpenAI, Anthropic, xAI)
+**Live Demo:** [https://inventory.jmottram-ai.com](https://inventory.jmottram-ai.com) · **$0 Demo Mode (no API key required)** · Optional BYOK Live AI (OpenAI, Anthropic, xAI)  
+**Portfolio:** <https://jmottram-ai.com>  
+**Write-up:** [How the parts inventory reorder tool works](https://jmottram-ai.com/tools/parts-inventory-reorder/)
 
 A parts inventory and controls workbench for heavy-equipment parts departments and controllers. Part of Jason Mottram's aftermarket AI demos ([jmottram-ai](https://github.com/jmottram-ai)).
 
