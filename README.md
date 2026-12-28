@@ -1,10 +1,16 @@
 # Parts Inventory & Controls AI
 
-**Live Demo:** [https://inventory.jmottram-ai.com](https://inventory.jmottram-ai.com) · **$0 Demo Mode (no API key required)** · Optional BYOK Live AI (OpenAI, Anthropic, xAI)  
-**Portfolio:** <https://jmottram-ai.com>  
+A parts inventory reorder tool for aftermarket counters. It compares reorder methods, shows landed freight cost, flags obsolescence, and checks supplier freight and volume breaks.
+
+**Live demo:** [https://inventory.jmottram-ai.com](https://inventory.jmottram-ai.com)
+**Portfolio:** [https://jmottram-ai.com](https://jmottram-ai.com)
 **Write-up:** [How the parts inventory reorder tool works](https://jmottram-ai.com/tools/parts-inventory-reorder/)
 
-A parts inventory and controls workbench for heavy-equipment parts departments and controllers. Part of Jason Mottram's aftermarket AI demos ([jmottram-ai](https://github.com/jmottram-ai)).
+![Parts catalog with reorder method, on-hand quantity, and stock status](docs/demo.gif)
+
+The parts catalog and suppliers are synthetic.
+
+**$0 Demo Mode (no API key required)** · Optional BYOK Live AI (OpenAI, Anthropic, xAI). Part of Jason Mottram's aftermarket AI demos ([jmottram-ai](https://github.com/jmottram-ai)).
 
 ![Parts Inventory & Controls Dashboard](docs/preview-dashboard.png)
 
@@ -56,6 +62,16 @@ Switch globally between **Auto-Select** or any individual method, or click to ov
 | **Landed Avg Cost** | `baseAvgCost + freightPerUnit` (active when *Include Freight in Avg Cost* is ON; `baseAvgCost` when OFF) |
 | **Reorder Point (Min)** | `ceil(dailyDemand × (leadTimeDays + safetyStockDays))` |
 | **Target Stock (Max)** | `ceil(dailyDemand × (leadTimeDays + reviewCycleDays + safetyStockDays))` |
+
+## Run it
+
+```bash
+npm install
+npm test
+npm run dev
+```
+
+Then open http://localhost:8787.
 
 ## Architecture & Local Development
 
