@@ -40,7 +40,7 @@ function isLocalhost(hostname) {
 
 const SECURITY_HEADERS = {
   "x-content-type-options": "nosniff",
-  "referrer-policy": "no-referrer",
+  "referrer-policy": "strict-origin-when-cross-origin",
   "cache-control": "no-store",
   "strict-transport-security": HSTS_HEADER,
 };
@@ -198,79 +198,148 @@ export async function handleAdvisor(request, fetchImpl = fetch) {
   }
 }
 
+export function isWorkersDevHost(hostname) {
+  return hostname.toLowerCase().endsWith(".workers.dev");
+}
+
+const FAVICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2L3 7v10l9 5 9-5V7l-9-5Z" fill="#0b1630" stroke="#38bdf8" stroke-width="2"/><circle cx="12" cy="7" r="2.5" fill="#22c55e"/></svg>';
+
+function decorateResponse(res, url, isMainPage = false) {
+  if (!isWorkersDevHost(url.hostname)) return res;
+  const headers = new Headers(res.headers);
+  headers.set("x-robots-tag", "noindex, follow");
+  if (isMainPage) {
+    headers.set("link", '<https://inventory.jmottram-ai.com/>; rel="canonical"');
+  }
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+}
+
 export async function handleRequest(request, env, fetchImpl = fetch) {
   const url = new URL(request.url);
   if (url.protocol === "http:" && !isLocalhost(url.hostname)) {
     const target = new URL(request.url);
     target.protocol = "https:";
-    return Response.redirect(target.toString(), 301);
+    return decorateResponse(
+      new Response(null, {
+        status: 301,
+        headers: {
+          location: target.toString(),
+          "strict-transport-security": HSTS_HEADER,
+          "x-content-type-options": "nosniff",
+        },
+      }),
+      url
+    );
   }
   const path = url.pathname;
+  if (path === "/index.html" && (request.method === "GET" || request.method === "HEAD")) {
+    return decorateResponse(
+      new Response(null, {
+        status: 301,
+        headers: {
+          location: "/",
+          "cache-control": "public, max-age=3600",
+          "strict-transport-security": HSTS_HEADER,
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "strict-origin-when-cross-origin",
+        },
+      }),
+      url,
+      true
+    );
+  }
+  if (path === "/favicon.ico" && (request.method === "GET" || request.method === "HEAD")) {
+    return decorateResponse(
+      new Response(request.method === "HEAD" ? null : FAVICON_SVG, {
+        status: 200,
+        headers: {
+          "content-type": "image/svg+xml; charset=utf-8",
+          "cache-control": "public, max-age=86400",
+          "strict-transport-security": HSTS_HEADER,
+          "x-content-type-options": "nosniff",
+        },
+      }),
+      url
+    );
+  }
   if (path === "/sitemap.xml" && (request.method === "GET" || request.method === "HEAD")) {
-    return new Response(request.method === "HEAD" ? null : SITEMAP_XML, {
-      status: 200,
-      headers: {
-        "content-type": "application/xml; charset=utf-8",
-        "cache-control": "public, max-age=3600",
-        "strict-transport-security": HSTS_HEADER,
-        "x-content-type-options": "nosniff",
-      },
-    });
+    return decorateResponse(
+      new Response(request.method === "HEAD" ? null : SITEMAP_XML, {
+        status: 200,
+        headers: {
+          "content-type": "application/xml; charset=utf-8",
+          "cache-control": "public, max-age=3600",
+          "strict-transport-security": HSTS_HEADER,
+          "x-content-type-options": "nosniff",
+        },
+      }),
+      url
+    );
   }
   if (path === "/robots.txt" && (request.method === "GET" || request.method === "HEAD")) {
-    return new Response(request.method === "HEAD" ? null : ROBOTS_TXT, {
-      status: 200,
-      headers: {
-        "content-type": "text/plain; charset=utf-8",
-        "cache-control": "public, max-age=3600",
-        "strict-transport-security": HSTS_HEADER,
-        "x-content-type-options": "nosniff",
-      },
-    });
+    return decorateResponse(
+      new Response(request.method === "HEAD" ? null : ROBOTS_TXT, {
+        status: 200,
+        headers: {
+          "content-type": "text/plain; charset=utf-8",
+          "cache-control": "public, max-age=3600",
+          "strict-transport-security": HSTS_HEADER,
+          "x-content-type-options": "nosniff",
+        },
+      }),
+      url
+    );
   }
 
   if (path === "/api/health" && request.method === "GET") {
-    return json({
-      ok: true,
-      service: "parts-inventory-control-ai",
-      skus: CATALOG.length,
-      vendors: VENDORS.length,
-      providers: PROVIDERS,
-      defaultModels: DEFAULT_MODELS,
-    });
+    return decorateResponse(
+      json({
+        ok: true,
+        service: "parts-inventory-control-ai",
+        skus: CATALOG.length,
+        vendors: VENDORS.length,
+        providers: PROVIDERS,
+        defaultModels: DEFAULT_MODELS,
+      }),
+      url
+    );
   }
 
   if (path === "/api/inventory" && request.method === "GET") {
     const controls = controlsFromUrl(url);
-    return json(buildInventoryPayload(controls));
+    return decorateResponse(json(buildInventoryPayload(controls)), url);
   }
 
   if (path === "/api/inventory" && request.method === "POST") {
     const parsed = await parseJsonBody(request);
-    if (parsed.error) return parsed.error;
+    if (parsed.error) return decorateResponse(parsed.error, url);
     const b = parsed.body;
     const controls = normalizeControls(b.controls || {});
     const { onOrderAdjustments, submittedPOs } = sessionStateFromBody(b);
-    return json(buildInventoryPayload(
-      controls,
-      b.methodOverrides,
-      b.vendorRules,
-      b.fillInQuantities,
-      onOrderAdjustments,
-      submittedPOs
-    ));
+    return decorateResponse(
+      json(buildInventoryPayload(
+        controls,
+        b.methodOverrides,
+        b.vendorRules,
+        b.fillInQuantities,
+        onOrderAdjustments,
+        submittedPOs
+      )),
+      url
+    );
   }
 
   if (path === "/api/advisor" && request.method === "POST") {
-    return handleAdvisor(request, fetchImpl);
+    return decorateResponse(await handleAdvisor(request, fetchImpl), url);
   }
 
   if (path.startsWith("/api/")) {
-    return fail("not_found", "API endpoint not found.", 404);
+    return decorateResponse(fail("not_found", "API endpoint not found.", 404), url);
   }
 
   if (env?.ASSETS?.fetch) {
-    return env.ASSETS.fetch(request);
+    const assetRes = await env.ASSETS.fetch(request);
+    return decorateResponse(assetRes, url, path === "/");
   }
-  return new Response("Not Found", { status: 404 });
+  return decorateResponse(new Response("Not Found", { status: 404 }), url);
 }
