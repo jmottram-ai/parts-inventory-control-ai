@@ -4,7 +4,6 @@
   "account_id": "67f02f64e0b2fb8fb6db621a859ef931",
   "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
-  "compatibility_flags": ["global_fetch_strictly_public"],
   "workers_dev": true,
   "preview_urls": true,
   "routes": [{ "pattern": "inventory.jmottram-ai.com", "custom_domain": true }],
