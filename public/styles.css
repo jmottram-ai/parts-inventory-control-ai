@@ -461,3 +461,9 @@ a.suite-item:hover{background:rgba(255,255,255,.1);color:#fff}
   .brand{position:relative}
   .topbar .brand-lockup > .badge-home.site-emblem-link:not(.site-emblem-fallback){position:absolute;left:0;top:2.6px}
 }
+
+/* Polish: on phones the subtitle and header buttons line up with the 14px content margins.
+   The fixed phone bar keeps its own padding, so the emblem and title do not move. */
+@media (max-width:600px){
+  .topbar{padding-left:14px;padding-right:14px}
+}
