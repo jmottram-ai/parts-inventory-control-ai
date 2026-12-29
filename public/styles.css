@@ -440,3 +440,24 @@ a.suite-item:hover{background:rgba(255,255,255,.1);color:#fff}
 @media (min-width:1441px){
   .topbar{padding-left:calc((100% - 1440px) / 2 + 28px);padding-right:calc((100% - 1440px) / 2 + 28px)}
 }
+
+/* Polish: How this works and GitHub use Triage's outline color. */
+.badges a.badge-link{border-color:#5f7196}
+
+/* Polish: on phones, content side margins 14px like the other demos, and the fifth tile spans the row as on Map. */
+@media (max-width:600px){
+  main{padding-left:14px;padding-right:14px}
+  .footer{padding-left:14px;padding-right:14px}
+  .kpis .kpi:last-child{grid-column:1/-1}
+}
+
+/* Polish: wider than Map's 1440px container, the content below lines up with the header content (268-1652 at 1920). */
+@media (min-width:1441px){
+  main,.footer{max-width:1440px}
+}
+
+/* Polish: keep the emblem at its desktop height even when the subtitle wraps (about 1181-1259px). */
+@media (min-width:821px){
+  .brand{position:relative}
+  .topbar .brand-lockup > .badge-home.site-emblem-link:not(.site-emblem-fallback){position:absolute;left:0;top:2.6px}
+}
