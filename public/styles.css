@@ -417,3 +417,26 @@ a.suite-item:hover{background:rgba(255,255,255,.1);color:#fff}
 @media (min-width:821px){
   .topbar:has(.site-emblem-fallback){grid-template-columns:auto minmax(0,1fr) auto}
 }
+
+/* Desktop reference is Map: the brand block is pinned to the top of the header with fixed spacing,
+   so the controls beside it cannot push the subtitle or the emblem down. Header padding 12px top, 8px bottom keeps the height. */
+@media (min-width:821px){
+  .topbar{grid-template-columns:minmax(0,1fr) auto;align-items:start;padding:12px 28px 8px}
+  .brand{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:center;column-gap:12px;row-gap:0;min-width:0}
+  .brand-lockup{display:contents}
+  .topbar h1{grid-column:2;grid-row:1;align-self:end}
+  .brand .sub{grid-column:2;grid-row:2;align-self:start}
+  .topbar > .badges{grid-column:1;grid-row:2;justify-self:start;margin-left:52px}
+}
+@media (min-width:1181px){
+  /* Bottom padding 8px plus a minimum height keeps the one-line header at its old height.
+     When the subtitle wraps, the header grows with the text instead of adding the extra padding.
+     align-content:start keeps the controls on the brand block rather than the bottom of the minimum height. */
+  .topbar{padding-bottom:8px;min-height:76.5px;align-content:start}
+  .topbar > .badges{grid-column:2;grid-row:1;justify-self:end;align-self:end}
+}
+
+/* Wider than Map's 1440px header container, Map centers its header content. Match that inset so the emblem stays put. */
+@media (min-width:1441px){
+  .topbar{padding-left:calc((100% - 1440px) / 2 + 28px);padding-right:calc((100% - 1440px) / 2 + 28px)}
+}
