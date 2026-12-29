@@ -1,3 +1,4 @@
+import { HOME_ICON_SOURCES, serveHomeIcon } from "./home-icons.js";
 /**
  * Cloudflare Worker: JSON API for Parts Inventory Management & Controls AI.
  * Static UI and shared pure calculation modules are served by the Assets binding (./public).
@@ -216,6 +217,10 @@ function decorateResponse(res, url, isMainPage = false) {
 }
 
 export async function handleRequest(request, env, fetchImpl = fetch) {
+  {
+    const iconUrl = new URL(request.url);
+    if (HOME_ICON_SOURCES.has(iconUrl.pathname)) return serveHomeIcon(request, iconUrl, env, fetchImpl || fetch);
+  }
   const url = new URL(request.url);
   if (url.protocol === "http:" && !isLocalhost(url.hostname)) {
     const target = new URL(request.url);
