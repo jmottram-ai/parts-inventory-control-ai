@@ -1,0 +1,54 @@
+// Suite bar and ?from= handoff banner, filled in by the Worker so the page never shifts.
+// The default markup lives in public/index.html; behavior is in public/suite-bar.js.
+
+export const SUITE_APPS = [
+  { id: "field-sales", label: "Field Sales", url: "https://map.jmottram-ai.com/" },
+  { id: "triage", label: "Triage", url: "https://triage.jmottram-ai.com/" },
+  { id: "inventory", label: "Inventory", url: "https://inventory.jmottram-ai.com/" },
+];
+const CURRENT = "inventory";
+const START = '<div class="suite-top" id="suiteTop"';
+const END = "</ul></nav></div>";
+
+const esc = (s) => s.replace(/&/g, "&amp;");
+const withParam = (url, k, v) => url + "?" + k + "=" + encodeURIComponent(v);
+
+/** Only exact ids of another demo are accepted. "map" is an older name for Field Sales. */
+export function parseFrom(raw) {
+  const id = raw === "map" ? "field-sales" : raw;
+  return SUITE_APPS.find((a) => a.id === id && a.id !== CURRENT) || null;
+}
+
+export function suiteTopHtml(from = null, accountId = null) {
+  const items = SUITE_APPS.map((a) => a.id === CURRENT
+    ? '<li><span class="suite-item suite-current" data-app="' + a.id + '" aria-current="page">' + a.label + "</span></li>"
+    : '<li><a class="suite-item" data-app="' + a.id + '" href="' + esc(withParam(a.url, "from", CURRENT)) + '">' + a.label + "</a></li>").join("");
+  let banner = "";
+  if (from) {
+    const back = accountId && from.id === "triage" ? withParam(from.url, "account", accountId) : from.url;
+    banner = '<div class="suite-handoff" id="suiteHandoff" role="region" aria-label="Handoff" data-from="' + from.id + '">' +
+      '<span class="suite-handoff-text">You came here from <strong>' + from.label + "</strong></span>" +
+      '<a class="suite-back" href="' + esc(back) + '">← Back to ' + from.label + "</a>" +
+      '<button type="button" class="suite-dismiss" id="suiteDismiss" aria-label="Dismiss this message">×</button></div>';
+  }
+  return START + ' data-current="' + CURRENT + '"><nav class="suite-bar" aria-label="Demo suite"><span class="suite-name">Demo suite</span><ul>' + items + "</ul></nav>" + banner + "</div>";
+}
+
+/** Serves the home page. Untouched unless ?from= calls for a banner. */
+export async function serveHome(request, env, url) {
+  const from = parseFrom(url.searchParams.get("from"));
+  if (request.method !== "GET" || !from) return env.ASSETS.fetch(request);
+  const headers = new Headers(request.headers);
+  headers.delete("if-none-match");
+  headers.delete("if-modified-since");
+  const res = await env.ASSETS.fetch(new Request(request.url, { method: "GET", headers }));
+  if (res.status !== 200 || !(res.headers.get("content-type") || "").includes("text/html")) return res;
+  const html = await res.text();
+  const i = html.indexOf(START), j = i < 0 ? -1 : html.indexOf(END, i);
+  const out = new Headers(res.headers);
+  out.delete("etag");
+  out.delete("content-length");
+  const account = null;
+  const body = j < 0 ? html : html.slice(0, i) + suiteTopHtml(from, account) + html.slice(j + END.length);
+  return new Response(body, { status: 200, headers: out });
+}

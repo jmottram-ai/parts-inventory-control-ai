@@ -7,6 +7,7 @@
  *   POST /api/inventory   { controls?, methodOverrides?, vendorRules?, fillInQuantities?, onOrderAdjustments?, submittedPOs? }
  *   POST /api/advisor     { mode?: "demo"|"live", provider?, apiKey?, model?, controls?, methodOverrides?, vendorRules?, fillInQuantities?, onOrderAdjustments?, submittedPOs?, focus? }
  */
+import { serveHome } from "./suite.js";
 import { CATALOG, VENDORS, CATEGORIES, MONTHS } from "./catalog.js";
 import { evaluateCatalog, normalizeControls, REORDER_METHODS } from "./reorder.js";
 import { buildDefaultRules, evaluateAllVendorPOs } from "./freight.js";
@@ -338,7 +339,7 @@ export async function handleRequest(request, env, fetchImpl = fetch) {
   }
 
   if (env?.ASSETS?.fetch) {
-    const assetRes = await env.ASSETS.fetch(request);
+    const assetRes = path === "/" ? await serveHome(request, env, url) : await env.ASSETS.fetch(request);
     return decorateResponse(assetRes, url, path === "/");
   }
   return decorateResponse(new Response("Not Found", { status: 404 }), url);
