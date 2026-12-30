@@ -206,8 +206,20 @@ export function isWorkersDevHost(hostname) {
   return hostname.toLowerCase().endsWith(".workers.dev");
 }
 
-const FAVICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2L3 7v10l9 5 9-5V7l-9-5Z" fill="#0b1630" stroke="#38bdf8" stroke-width="2"/><circle cx="12" cy="7" r="2.5" fill="#22c55e"/></svg>';
 
+const FAVICON_TYPES = new Map([
+  ["/favicon.ico", "image/vnd.microsoft.icon"],
+  ["/favicon.svg", "image/svg+xml"],
+  ["/favicon-16x16.png", "image/png"],
+  ["/favicon-32x32.png", "image/png"],
+]);
+function withFaviconType(res, pathname) {
+  const type = FAVICON_TYPES.get(pathname);
+  if (!type || !(res.ok || res.status === 304)) return res;
+  const headers = new Headers(res.headers);
+  headers.set("content-type", type);
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+}
 function decorateResponse(res, url, isMainPage = false) {
   if (!isWorkersDevHost(url.hostname)) return res;
   const headers = new Headers(res.headers);
@@ -254,20 +266,6 @@ export async function handleRequest(request, env, fetchImpl = fetch) {
       }),
       url,
       true
-    );
-  }
-  if (path === "/favicon.ico" && (request.method === "GET" || request.method === "HEAD")) {
-    return decorateResponse(
-      new Response(request.method === "HEAD" ? null : FAVICON_SVG, {
-        status: 200,
-        headers: {
-          "content-type": "image/svg+xml; charset=utf-8",
-          "cache-control": "public, max-age=86400",
-          "strict-transport-security": HSTS_HEADER,
-          "x-content-type-options": "nosniff",
-        },
-      }),
-      url
     );
   }
   if (path === "/sitemap.xml" && (request.method === "GET" || request.method === "HEAD")) {
@@ -346,7 +344,7 @@ export async function handleRequest(request, env, fetchImpl = fetch) {
   }
 
   if (env?.ASSETS?.fetch) {
-    const assetRes = path === "/" ? await serveHome(request, env, url) : await env.ASSETS.fetch(request);
+    const assetRes = path === "/" ? await serveHome(request, env, url) : withFaviconType(await env.ASSETS.fetch(request), path);
     return decorateResponse(assetRes, url, path === "/");
   }
   return decorateResponse(new Response("Not Found", { status: 404 }), url);

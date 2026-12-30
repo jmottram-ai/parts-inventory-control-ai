@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200.00 200.00" width="200.00" height="200.00">
+<rect width="200" height="200" rx="36" fill="#0a1120"/>
+<g transform="translate(12 12) scale(0.88)">
+<path d="M106.14 12.21 A88.00 88.00 0 0 1 138.58 20.91" fill="none" stroke="#F8FAFC" stroke-width="9" stroke-linecap="butt"/>
+<path d="M149.21 27.04 A88.00 88.00 0 0 1 172.96 50.79" fill="none" stroke="#38BDF8" stroke-width="5" stroke-linecap="butt"/>
+<path d="M179.09 61.42 A88.00 88.00 0 0 1 187.79 93.86" fill="none" stroke="#38BDF8" stroke-width="5" stroke-linecap="butt"/>
+<path d="M187.79 106.14 A88.00 88.00 0 0 1 179.09 138.58" fill="none" stroke="#F8FAFC" stroke-width="9" stroke-linecap="butt"/>
+<path d="M172.96 149.21 A88.00 88.00 0 0 1 149.21 172.96" fill="none" stroke="#38BDF8" stroke-width="5" stroke-linecap="butt"/>
+<path d="M138.58 179.09 A88.00 88.00 0 0 1 106.14 187.79" fill="none" stroke="#38BDF8" stroke-width="5" stroke-linecap="butt"/>
+<path d="M93.86 187.79 A88.00 88.00 0 0 1 61.42 179.09" fill="none" stroke="#F8FAFC" stroke-width="9" stroke-linecap="butt"/>
+<path d="M50.79 172.96 A88.00 88.00 0 0 1 27.04 149.21" fill="none" stroke="#38BDF8" stroke-width="5" stroke-linecap="butt"/>
+<path d="M20.91 138.58 A88.00 88.00 0 0 1 12.21 106.14" fill="none" stroke="#38BDF8" stroke-width="5" stroke-linecap="butt"/>
+<path d="M12.21 93.86 A88.00 88.00 0 0 1 20.91 61.42" fill="none" stroke="#F8FAFC" stroke-width="9" stroke-linecap="butt"/>
+<path d="M27.04 50.79 A88.00 88.00 0 0 1 50.79 27.04" fill="none" stroke="#38BDF8" stroke-width="5" stroke-linecap="butt"/>
+<path d="M61.42 20.91 A88.00 88.00 0 0 1 93.86 12.21" fill="none" stroke="#38BDF8" stroke-width="5" stroke-linecap="butt"/>
+<path d="M100.00 75.00 L87.53 41.31 L88.42 26.91 L90.04 27.90 L100.00 59.00 L109.96 27.90 L111.58 26.91 L112.47 41.31 Z" fill="#F8FAFC"/>
+<path d="M121.65 87.50 L144.59 59.85 L157.51 53.43 L157.16 67.00 L169.08 73.48 L157.06 81.46 Z" fill="#38BDF8"/>
+<path d="M121.65 112.50 L157.06 118.54 L169.08 126.52 L157.16 133.00 L157.51 146.57 L144.59 140.15 Z" fill="#F8FAFC"/>
+<path d="M100.00 125.00 L112.47 158.69 L111.58 173.09 L100.00 166.00 L88.42 173.09 L87.53 158.69 Z" fill="#38BDF8"/>
+<path d="M78.35 112.50 L55.41 140.15 L42.49 146.57 L42.84 133.00 L30.92 126.52 L42.94 118.54 Z" fill="#F8FAFC"/>
+<path d="M78.35 87.50 L42.94 81.46 L30.92 73.48 L42.84 67.00 L42.49 53.43 L55.41 59.85 Z" fill="#38BDF8"/>
+<path d="M100.00 81.00 L116.45 90.50 L116.45 109.50 L100.00 119.00 L83.55 109.50 L83.55 90.50 Z M100.00 92.00 L106.93 96.00 L106.93 104.00 L100.00 108.00 L93.07 104.00 L93.07 96.00 Z" fill="#F8FAFC" fill-rule="evenodd"/>
+</g>
+</svg>
