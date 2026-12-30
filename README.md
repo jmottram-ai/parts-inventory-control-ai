@@ -1,10 +1,10 @@
-# Parts Inventory & Controls AI
+# Parts Inventory & Controls
 
 A parts inventory reorder tool for aftermarket counters. It compares reorder methods, shows landed freight cost, flags obsolescence, and checks supplier freight and volume breaks.
 
 **Live demo:** [https://inventory.jmottram-ai.com](https://inventory.jmottram-ai.com)
 **Portfolio:** [https://jmottram-ai.com](https://jmottram-ai.com)
-**Write-up:** [How the parts inventory reorder tool works](https://jmottram-ai.com/tools/parts-inventory-reorder/)
+**Write-up:** [How Parts Inventory & Controls works](https://jmottram-ai.com/tools/parts-inventory-reorder/)
 
 ![Parts catalog with reorder method, on-hand quantity, and stock status](docs/demo.gif)
 
