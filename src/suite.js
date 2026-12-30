@@ -10,8 +10,10 @@ export const SUITE_APPS = [
 export const PEOPLE_LIVE = true;
 const PEOPLE = { id: "people", label: "People", url: "https://people.jmottram-ai.com/" };
 
+const MARKETING = { id: "marketing", label: "Marketing", url: "https://marketing.jmottram-ai.com/" };
+
 export function visibleSuiteApps(peopleLive = PEOPLE_LIVE) {
-  return peopleLive ? [...SUITE_APPS, PEOPLE] : SUITE_APPS;
+  return [...SUITE_APPS, ...(peopleLive ? [PEOPLE] : []), MARKETING];
 }
 
 const CURRENT = "inventory";
