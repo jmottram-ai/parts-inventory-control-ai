@@ -12,7 +12,7 @@ const get = async (q, headers) => (await handleRequest(new Request("https://exam
 const banner = (h) => (h.match(/<div class="suite-handoff"[\s\S]*?<\/div>/) || [""])[0];
 
 test("suite bar sits above the header with the three demos in order", () => {
-  assert.deepEqual(SUITE_APPS.map((a) => a.label), ["Field Sales", "Triage", "Inventory"]);
+  assert.deepEqual(SUITE_APPS.map((a) => a.label), ["Field Sales", "Service Coordinator", "Inventory"]);
   assert.ok(HTML.includes(suiteTopHtml()));
   assert.ok(HTML.indexOf('id="suiteTop"') < HTML.indexOf("<header"));
   assert.ok(HTML.includes('aria-current="page"'));
@@ -29,8 +29,8 @@ test("only known ?from= values show a banner", async () => {
     assert.equal(await get("?from=" + encodeURIComponent(bad)), HTML);
   }
   const b = banner(await get("?from=triage", { "if-none-match": '"x"' }));
-  assert.match(b, /You came here from <strong>Triage<\/strong>/);
-  assert.match(b, /href="https:\/\/triage\.jmottram-ai\.com\/">← Back to Triage/);
+  assert.match(b, /You came here from <strong>Service Coordinator<\/strong>/);
+  assert.match(b, /href="https:\/\/triage\.jmottram-ai\.com\/">← Back to Service Coordinator/);
   assert.match(b, /aria-label="Dismiss this message"/);
   assert.ok(HTML.includes('href="https://map.jmottram-ai.com/?from=inventory">Field Sales'));
   for (const f of ["field-sales", "map"]) {

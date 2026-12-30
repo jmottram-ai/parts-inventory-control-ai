@@ -35,7 +35,7 @@ test("header back-home button is the site emblem linking to https://jmottram-ai.
     for (const kept of [">How this works<", ">GitHub<", "Demo Mode · $0"]) assert.ok(HTML.includes(kept), kept);
     const header = HTML.slice(HTML.indexOf('<header class="topbar">'), HTML.indexOf("</header>"));
     for (const gone of [">GitHub Repo<", ">Portfolio<", "$0 Demo Mode"]) assert.ok(!header.includes(gone), gone + " removed from the header");
-    const order = ["Updated Dec 25", ">How this works<", "Demo Mode · $0", ">GitHub<"].map(t => HTML.indexOf(t, HTML.indexOf('<div class="badges">')));
+    const order = ["Updated Dec 30", ">How this works<", "Demo Mode · $0", ">GitHub<"].map(t => HTML.indexOf(t, HTML.indexOf('<div class="badges">')));
     assert.ok(order.every((v, i) => v > 0 && (i === 0 || v > order[i - 1])), "header order is Updated, How this works, Demo Mode, GitHub");
   }
 });
