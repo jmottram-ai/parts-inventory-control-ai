@@ -41,6 +41,13 @@ function extractJson(text) {
   }
 }
 
+function clip(value, max) {
+  if (value.length <= max) return value;
+  const cut = value.slice(0, max);
+  const last = cut.charCodeAt(cut.length - 1);
+  return (last >= 0xd800 && last <= 0xdbff ? cut.slice(0, -1) : cut).trimEnd();
+}
+
 export async function runLiveAdvisor({ provider, apiKey, model, baseBrief, focus }, fetchImpl = fetch) {
   if (!PROVIDERS.includes(provider)) {
     throw new AdvisorError("invalid_provider", "provider must be openai, anthropic, or xai.", 400);
@@ -123,12 +130,12 @@ export async function runLiveAdvisor({ provider, apiKey, model, baseBrief, focus
     model: chosenModel,
     piiRedactions: scrubbed.redactions,
     piiRedactedCount: totalRedactions(scrubbed.redactions),
-    headline: typeof parsed?.headline === "string" && parsed.headline.trim() ? parsed.headline.trim() : baseBrief.headline,
+    headline: typeof parsed?.headline === "string" && parsed.headline.trim() ? clip(parsed.headline.trim(), 300) : baseBrief.headline,
     executiveSummary: typeof parsed?.executiveSummary === "string" && parsed.executiveSummary.trim()
-      ? parsed.executiveSummary.trim()
+      ? clip(parsed.executiveSummary.trim(), 1500)
       : baseBrief.executiveSummary,
     operatorNotes: Array.isArray(parsed?.operatorNotes)
-      ? parsed.operatorNotes.filter((n) => typeof n === "string").slice(0, 4)
+      ? parsed.operatorNotes.filter((n) => typeof n === "string").slice(0, 4).map((n) => clip(n.trim(), 700))
       : [],
   };
 }
