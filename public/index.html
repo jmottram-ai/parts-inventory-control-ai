@@ -57,6 +57,20 @@
     </div>
     <a class="badge-home site-emblem-link" href="https://jmottram-ai.com"><img class="site-emblem" src="https://jmottram-ai.com/brand/site-emblem-dark.svg" alt="Back to jmottram-ai.com home" width="40" height="40" decoding="async"></a>
     <div class="badges">
+      <!-- whats-new:start (update the date and notes here for each release) -->
+      <div class="whats-new" id="whatsNew">
+        <button type="button" class="whats-new-btn" id="whatsNewBtn" aria-expanded="false" aria-controls="whatsNewPanel">Updated Dec 25</button>
+        <div class="whats-new-panel" id="whatsNewPanel" role="group" aria-labelledby="whatsNewTitle" hidden>
+          <div class="whats-new-title" id="whatsNewTitle">What's new</div>
+          <ul class="whats-new-list">
+            <li>Place an order from any vendor card, adjust quantities, and see freight, volume discount and landed total update as you go.</li>
+            <li>Submit a simulated PO, and those units count as on order right away in the dashboard and reorder advice.</li>
+            <li>Find every order in the Submitted PO Log and download it as a PDF or PNG.</li>
+          </ul>
+          <a class="whats-new-history" id="whatsNewHistory" href="https://jmottram-ai.com/#roadmap">See full history</a>
+        </div>
+      </div>
+      <!-- whats-new:end -->
       <a class="badge badge-link" href="https://jmottram-ai.com/tools/parts-inventory-reorder/">How this works</a>
       <span class="badge badge-demo">$0 Demo Mode</span>
       <a class="badge badge-link" href="https://github.com/jmottram-ai/parts-inventory-control-ai" target="_blank" rel="noopener">GitHub Repo</a>
@@ -266,6 +280,7 @@
     </div>
   </div>
 
+  <script src="/whats-new.js" defer></script>
   <script type="module" src="/app.js"></script>
   <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "53a13737f1c449678388060961bcebe1"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
