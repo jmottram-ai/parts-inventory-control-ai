@@ -7,7 +7,7 @@ export const SUITE_APPS = [
   { id: "inventory", label: "Inventory", url: "https://inventory.jmottram-ai.com/" },
 ];
 // Set to true only after people.jmottram-ai.com passes its live check.
-export const PEOPLE_LIVE = false;
+export const PEOPLE_LIVE = true;
 const PEOPLE = { id: "people", label: "People", url: "https://people.jmottram-ai.com/" };
 
 export function visibleSuiteApps(peopleLive = PEOPLE_LIVE) {

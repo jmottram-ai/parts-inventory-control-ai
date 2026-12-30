@@ -7,7 +7,7 @@ test("People stays hidden while the launch flag is disabled", () => {
   assert.equal(suiteTopHtml(null, null, false).includes("people.jmottram-ai.com"), false);
   assert.equal(parseFrom("people", false), null);
   const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
-  assert.equal(html.includes("people.jmottram-ai.com"), false);
+  assert.equal(html.includes("people.jmottram-ai.com"), PEOPLE_LIVE);
   assert.equal(suiteTopHtml().includes("people.jmottram-ai.com"), PEOPLE_LIVE);
 });
 
