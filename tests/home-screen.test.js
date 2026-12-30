@@ -27,11 +27,18 @@ function hub(status = 200, type = "image/png") {
 
 test("head tags match the hub: theme color, apple touch icon, manifest and home screen name", () => {
   assert.ok(HTML.includes('<meta name="theme-color" content="#0a1120" />'));
-  assert.ok(HTML.includes('<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />'));
-  assert.ok(HTML.includes('<link rel="manifest" href="/manifest.webmanifest" />'));
+  assert.ok(HTML.includes('<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=f2f521a1c406" />'));
+  assert.ok(HTML.includes('<link rel="manifest" href="/manifest.webmanifest?v=4057e03583f6" />'));
   assert.ok(HTML.includes('<meta name="apple-mobile-web-app-title" content="' + NAME + '" />'));
   assert.doesNotMatch(HTML, /apple-mobile-web-app-capable/);
-  assert.match(HTML, /<link rel="icon" href="data:image\/svg\+xml/, "browser tab icon unchanged");
+  const tabIcons = [...HTML.matchAll(/<link rel="icon"[^>]*>/g)].map((m) => m[0]);
+  assert.deepEqual(tabIcons, [
+    '<link rel="icon" href="/favicon.ico?v=4275a831330a" sizes="16x16 32x32 48x48 64x64" />',
+    '<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=96f3561a6133" />',
+    '<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=c231551b8683" />',
+    '<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=4be16716f181" />',
+  ], "browser tab icons match the Service Coordinator emblem");
+  assert.ok(!HTML.includes('rel="icon" href="data:'), "old inline tab icon removed");
 });
 
 test("manifest matches the hub, with this demo's name", () => {
@@ -44,9 +51,9 @@ test("manifest matches the hub, with this demo's name", () => {
   assert.equal(m.theme_color, "#0a1120");
   assert.equal(m.background_color, "#0a1120");
   assert.deepEqual(m.icons, [
-    { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-    { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-    { src: "/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+    { src: "/icon-192.png?v=ae618ac2fb01", sizes: "192x192", type: "image/png", purpose: "any" },
+    { src: "/icon-512.png?v=b567028a37b0", sizes: "512x512", type: "image/png", purpose: "any" },
+    { src: "/icon-maskable-512.png?v=dda8edbd80b0", sizes: "512x512", type: "image/png", purpose: "maskable" },
   ]);
 });
 

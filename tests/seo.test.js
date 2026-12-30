@@ -42,7 +42,7 @@ test("/index.html 301-redirects to / and /favicon.ico returns 200", async () => 
   assert.equal(redir.headers.get("location"), "/");
   const fav = await handleRequest(new Request("https://inventory.jmottram-ai.com/favicon.ico"), mockEnv);
   assert.equal(fav.status, 200);
-  assert.match(fav.headers.get("content-type") || "", /image\/svg\+xml/);
+  assert.match(fav.headers.get("content-type") || "", /image\/(vnd\.microsoft\.icon|x-icon)/);
 });
 
 test("canonical has no query string, head tags meet length limits, JSON-LD is valid, and write-up link is present", async () => {
