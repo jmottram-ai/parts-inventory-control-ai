@@ -8,7 +8,7 @@ test("suite bar ends with People and Marketing and links back to Marketing", () 
   for (const page of [html, suiteTopHtml()]) {
     const bar = page.split('<nav class="suite-bar"')[1].split("</nav>")[0];
     const labels = bar.split("<li>").slice(1).map((s) => s.split(">")[1].split("<")[0]);
-    assert.deepEqual(labels, ["Field Sales", "Service Coordinator", "Inventory", "People", "Marketing"]);
+    assert.deepEqual(labels, ["Field Sales", "Service Coordinator", "Inventory", "Engagement", "Marketing"]);
     assert.ok(bar.includes('href="https://marketing.jmottram-ai.com/?from=inventory">Marketing<'));
   }
   const from = parseFrom("marketing");

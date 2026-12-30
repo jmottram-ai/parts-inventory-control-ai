@@ -486,7 +486,7 @@ a.suite-item:hover{background:rgba(255,255,255,.1);color:#fff}
 @media(max-width:820px){.suite-bar{padding-left:0;padding-right:0}.suite-bar ul{display:flex;flex-wrap:nowrap;width:100%}.suite-bar li{display:flex;flex:1 1 auto;min-width:44px;box-sizing:border-box}.suite-item{box-sizing:border-box;flex:1 1 auto;min-width:44px;min-height:44px;padding:0 4px;font-size:13px;letter-spacing:normal;white-space:nowrap}}
 @media(max-width:560px){.suite-item{font-size:12px;padding:0 1px;letter-spacing:-.15px}}
 @media(max-width:359px){.suite-item{font-size:11px;padding:0;letter-spacing:-.3px}}
-@media(max-width:339px){
+@media(max-width:379px){
  .suite-bar ul{display:grid;grid-template-columns:repeat(20,minmax(0,1fr))}
  .suite-bar li{min-width:44px}
  .suite-bar li:nth-child(1){grid-column:span 6}
