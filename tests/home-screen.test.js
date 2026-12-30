@@ -7,6 +7,7 @@ import { homeIconOrigin } from "../src/home-icons.js";
 const HTML = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 const MANIFEST = readFileSync(new URL("../public/manifest.webmanifest", import.meta.url), "utf8");
 const NAME = "Inventory";
+const MANIFEST_NAME = "Parts Inventory & Controls";
 
 const ICONS = [
   ["/apple-touch-icon.png", "/brand/home-icon-180.png"],
@@ -35,7 +36,7 @@ test("head tags match the hub: theme color, apple touch icon, manifest and home 
 
 test("manifest matches the hub, with this demo's name", () => {
   const m = JSON.parse(MANIFEST);
-  assert.equal(m.name, NAME);
+  assert.equal(m.name, MANIFEST_NAME);
   assert.equal(m.short_name, NAME);
   assert.equal(m.start_url, "/");
   assert.equal(m.scope, "/");

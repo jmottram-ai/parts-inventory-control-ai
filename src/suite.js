@@ -4,7 +4,7 @@
 export const SUITE_APPS = [
   { id: "field-sales", label: "Field Sales", url: "https://map.jmottram-ai.com/" },
   { id: "triage", label: "Service Coordinator", url: "https://triage.jmottram-ai.com/" },
-  { id: "inventory", label: "Inventory", url: "https://inventory.jmottram-ai.com/" },
+  { id: "inventory", label: "Inventory", fullName: "Parts Inventory & Controls", url: "https://inventory.jmottram-ai.com/" },
 ];
 // Set to true only after people.jmottram-ai.com passes its live check.
 export const PEOPLE_LIVE = true;
@@ -29,10 +29,12 @@ export function parseFrom(raw, peopleLive = PEOPLE_LIVE) {
   return visibleSuiteApps(peopleLive).find((a) => a.id === id && a.id !== CURRENT) || null;
 }
 
+const nameAttrs = (a) => "fullName" in a && a.fullName ? ' title="' + esc(a.fullName) + '" aria-label="' + esc(a.fullName) + '"' : "";
+
 export function suiteTopHtml(from = null, accountId = null, peopleLive = PEOPLE_LIVE) {
   const items = visibleSuiteApps(peopleLive).map((a) => a.id === CURRENT
-    ? '<li><span class="suite-item suite-current" data-app="' + a.id + '" aria-current="page">' + a.label + "</span></li>"
-    : '<li><a class="suite-item" data-app="' + a.id + '" href="' + esc(withParam(a.url, "from", CURRENT)) + '">' + a.label + "</a></li>").join("");
+    ? '<li><span class="suite-item suite-current" data-app="' + a.id + '" aria-current="page"' + nameAttrs(a) + '>' + a.label + "</span></li>"
+    : '<li><a class="suite-item" data-app="' + a.id + '" href="' + esc(withParam(a.url, "from", CURRENT)) + '"' + nameAttrs(a) + '>' + a.label + "</a></li>").join("");
   let banner = "";
   if (from) {
     const fromName = "fullName" in from && from.fullName ? from.fullName : from.label;
