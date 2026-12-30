@@ -13,9 +13,10 @@ test("People stays hidden while the launch flag is disabled", () => {
 
 test("enabling People adds its link after Inventory and supports the return banner", () => {
   const html = suiteTopHtml(null, null, true);
-  assert.match(html, /https:\/\/people\.jmottram-ai\.com\/\?from=[a-z-]+">People</);
+  assert.match(html, /https:\/\/people\.jmottram-ai\.com\/\?from=[a-z-]+">Engagement</);
   assert.ok(html.indexOf('data-app="people"') > html.indexOf('data-app="inventory"'));
   const from = parseFrom("people", true);
-  assert.equal(from.label, "People");
-  assert.match(suiteTopHtml(from, null, true), /Back to People/);
+  assert.equal(from.label, "Engagement");
+  assert.match(suiteTopHtml(from, null, true), /Back to Employee Engagement/);
+  assert.match(suiteTopHtml(from, null, true), /You came here from <strong>Employee Engagement<\/strong>/);
 });

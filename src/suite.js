@@ -8,7 +8,7 @@ export const SUITE_APPS = [
 ];
 // Set to true only after people.jmottram-ai.com passes its live check.
 export const PEOPLE_LIVE = true;
-const PEOPLE = { id: "people", label: "People", url: "https://people.jmottram-ai.com/" };
+const PEOPLE = { id: "people", label: "Engagement", fullName: "Employee Engagement", url: "https://people.jmottram-ai.com/" };
 
 const MARKETING = { id: "marketing", label: "Marketing", url: "https://marketing.jmottram-ai.com/" };
 
@@ -35,10 +35,11 @@ export function suiteTopHtml(from = null, accountId = null, peopleLive = PEOPLE_
     : '<li><a class="suite-item" data-app="' + a.id + '" href="' + esc(withParam(a.url, "from", CURRENT)) + '">' + a.label + "</a></li>").join("");
   let banner = "";
   if (from) {
+    const fromName = "fullName" in from && from.fullName ? from.fullName : from.label;
     const back = accountId && from.id === "triage" ? withParam(from.url, "account", accountId) : from.url;
     banner = '<div class="suite-handoff" id="suiteHandoff" role="region" aria-label="Handoff" data-from="' + from.id + '">' +
-      '<span class="suite-handoff-text">You came here from <strong>' + from.label + "</strong></span>" +
-      '<a class="suite-back" href="' + esc(back) + '">← Back to ' + from.label + "</a>" +
+      '<span class="suite-handoff-text">You came here from <strong>' + fromName + "</strong></span>" +
+      '<a class="suite-back" href="' + esc(back) + '">← Back to ' + fromName + "</a>" +
       '<button type="button" class="suite-dismiss" id="suiteDismiss" aria-label="Dismiss this message">×</button></div>';
   }
   return START + ' data-current="' + CURRENT + '"><nav class="suite-bar" aria-label="Demo suite"><span class="suite-name">Demo suite</span><ul>' + items + "</ul></nav>" + banner + "</div>";
