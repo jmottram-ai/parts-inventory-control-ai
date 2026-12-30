@@ -467,3 +467,12 @@ a.suite-item:hover{background:rgba(255,255,255,.1);color:#fff}
 @media (max-width:600px){
   .topbar{padding-left:14px;padding-right:14px}
 }
+
+/* Fit the longer Service Coordinator label: reduce spacing before text size. */
+@media (max-width:820px){
+  .suite-bar li{flex:1 1 auto;min-width:0}
+  .suite-item{flex:1 1 auto;padding:0 2px;font-size:12px}
+}
+@media (max-width:359px){
+  .suite-item{padding:0 2px;font-size:11px}
+}
