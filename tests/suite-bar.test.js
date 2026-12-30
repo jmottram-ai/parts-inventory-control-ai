@@ -11,7 +11,7 @@ const env = { ASSETS: { fetch: async (req) => req.headers.get("if-none-match") ?
 const get = async (q, headers) => (await handleRequest(new Request("https://example.test/" + q, { headers }), env)).text();
 const banner = (h) => (h.match(/<div class="suite-handoff"[\s\S]*?<\/div>/) || [""])[0];
 
-test("suite bar sits above the header with the three demos in order", () => {
+test("suite bar sits above the header with the four demos in order", () => {
   assert.deepEqual(SUITE_APPS.map((a) => a.label), ["Field Sales", "Service Coordinator", "Inventory"]);
   assert.ok(HTML.includes(suiteTopHtml()));
   assert.ok(HTML.indexOf('id="suiteTop"') < HTML.indexOf("<header"));
