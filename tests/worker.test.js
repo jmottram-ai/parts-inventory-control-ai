@@ -27,7 +27,7 @@ test("GET /api/inventory respects query controls including includeFreightInAvgCo
 test("POST /api/advisor returns $0 Demo Mode brief and scrubs PII in focus", async () => {
   const req = new Request("https://example.test/api/advisor", {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", origin: "https://inventory.jmottram-ai.com" },
     body: JSON.stringify({
       mode: "demo",
       focus: "Check winter heaters and email ops@demo.org",
@@ -64,7 +64,7 @@ test("POST /api/advisor supports Live BYOK mode with mocked upstream fetch", asy
 
   const req = new Request("https://example.test/api/advisor", {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", origin: "https://inventory.jmottram-ai.com" },
     body: JSON.stringify({
       mode: "live",
       provider: "xai",
@@ -144,7 +144,7 @@ test("POST /api/advisor reflects onOrderAdjustments and submittedPOs in Demo and
 
   const demoRes = await handleRequest(new Request("https://example.test/api/advisor", {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", origin: "https://inventory.jmottram-ai.com" },
     body: JSON.stringify({
       mode: "demo",
       onOrderAdjustments: { [target.sku]: target.suggestedOrderQty },
@@ -176,7 +176,7 @@ test("POST /api/advisor reflects onOrderAdjustments and submittedPOs in Demo and
   };
   const liveRes = await handleRequest(new Request("https://example.test/api/advisor", {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", origin: "https://inventory.jmottram-ai.com" },
     body: JSON.stringify({
       mode: "live",
       provider: "openai",
