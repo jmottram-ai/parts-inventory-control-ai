@@ -81,4 +81,6 @@ test("narrow screens use stacked cycle-count cards and alert lines show an Outsi
   assert.match(css, /\.cycle-var-short\{color:#fca5a5/);
   assert.match(css, /\.cycle-var-over\{color:#fcd34d/);
   assert.match(css, /\.cycle-var-match\{color:var\(--muted\)\}/);
+  assert.match(css, /\.cycle-card \.sku-cell\{[^}]*min-width:0/);
+  assert.match(css, /\.cycle-card-top\{[^}]*flex-wrap:wrap/);
 });

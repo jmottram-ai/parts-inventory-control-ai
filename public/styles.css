@@ -540,3 +540,17 @@ a.suite-item:hover{background:rgba(255,255,255,.1);color:#fff}
   .cycle-card-k{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:700}
   .cycle-card-v{display:block;margin-top:2px;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
 }
+@media (max-width:480px){
+  .cycle-card-top{flex-wrap:wrap;gap:6px}
+  .cycle-card .sku-cell{display:block;flex:1 1 100%;min-width:0;max-width:100%;overflow-wrap:anywhere;line-height:1.35}
+  .cycle-card .sku-code{display:inline;margin-right:6px;font-size:11.5px}
+  .cycle-card .sku-name{display:inline}
+  .cycle-card.cycle-var-short,.cycle-card.cycle-var-short .sku-code,.cycle-card.cycle-var-short .sku-name,.cycle-card.cycle-var-short .cycle-card-v{color:#fca5a5}
+  .cycle-card.cycle-var-over,.cycle-card.cycle-var-over .sku-code,.cycle-card.cycle-var-over .sku-name,.cycle-card.cycle-var-over .cycle-card-v{color:#fcd34d}
+  .cycle-card.cycle-var-match,.cycle-card.cycle-var-match .sku-code,.cycle-card.cycle-var-match .sku-name,.cycle-card.cycle-var-match .cycle-card-v{color:var(--muted)}
+  .cycle-card.cycle-var-short{border-color:rgba(248,113,113,.55)}
+  .cycle-card.cycle-var-over{border-color:rgba(252,211,77,.55)}
+  .cycle-card .cycle-chip{white-space:normal;max-width:100%;box-sizing:border-box}
+  .cycle-card-metric{min-width:0}
+  .cycle-card-v{overflow-wrap:anywhere}
+}
