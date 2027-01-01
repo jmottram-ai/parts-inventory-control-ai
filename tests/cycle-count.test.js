@@ -68,3 +68,17 @@ test("cycle count panel is placed before the submitted PO log and labels the cos
   const css = readFileSync(new URL("../public/styles.css", import.meta.url), "utf8");
   assert.match(css, /#submitted-po-log\{[^}]*overflow-x:auto/);
 });
+
+test("narrow screens use stacked cycle-count cards and alert lines show an Outside tolerance chip", () => {
+  const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../public/styles.css", import.meta.url), "utf8");
+  assert.ok(html.includes('id="cycle-cards"'));
+  assert.ok(app.includes("Outside tolerance"));
+  assert.ok(app.includes("Unit variance"));
+  assert.match(css, /@media \(max-width:480px\)[\s\S]*\.cycle-table\{display:none/);
+  assert.match(css, /\.cycle-cards\{display:none\}/);
+  assert.match(css, /\.cycle-var-short\{color:#fca5a5/);
+  assert.match(css, /\.cycle-var-over\{color:#fcd34d/);
+  assert.match(css, /\.cycle-var-match\{color:var\(--muted\)\}/);
+});

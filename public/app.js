@@ -943,12 +943,13 @@ function renderCycleCount() {
 
   if (!review.visible.length) {
     $("cycle-tbody").innerHTML = '<tr><td colspan="6" class="l" style="color:var(--muted);padding:18px">No counted lines are outside the current tolerance.</td></tr>';
+    $("cycle-cards").innerHTML = '<p class="cycle-empty">No counted lines are outside the current tolerance.</p>';
     return;
   }
 
   $("cycle-tbody").innerHTML = review.visible.map((line) => {
-    const tone = line.unitVariance < 0 ? "cycle-var-short" : line.unitVariance > 0 ? "cycle-var-over" : "";
-    const reviewLabel = line.alert ? '<span class="cycle-alert">Alert</span>' : '<span class="cycle-ok">Within tolerance</span>';
+    const tone = line.unitVariance < 0 ? "cycle-var-short" : line.unitVariance > 0 ? "cycle-var-over" : "cycle-var-match";
+    const reviewLabel = line.alert ? '<span class="cycle-chip">Outside tolerance</span>' : '<span class="cycle-ok">Within tolerance</span>';
     return '<tr>' +
       '<td class="l"><div class="sku-cell"><span class="sku-code">' + esc(line.sku) + '</span><span class="sku-name">' + esc(line.name) + "</span></div></td>" +
       "<td>" + line.systemOnHand + "</td>" +
@@ -957,6 +958,20 @@ function renderCycleCount() {
       '<td class="' + tone + '">' + signedMoney(line.dollarVariance) + "</td>" +
       '<td class="l">' + reviewLabel + "</td>" +
       "</tr>";
+  }).join("");
+
+  $("cycle-cards").innerHTML = review.visible.map((line) => {
+    const tone = line.unitVariance < 0 ? "cycle-var-short" : line.unitVariance > 0 ? "cycle-var-over" : "cycle-var-match";
+    const chip = line.alert ? '<span class="cycle-chip">Outside tolerance</span>' : "";
+    const cell = (label, value, cls) => '<div class="cycle-card-metric"><span class="cycle-card-k">' + label + '</span><span class="cycle-card-v ' + cls + '">' + value + "</span></div>";
+    return '<article class="cycle-card ' + tone + '">' +
+      '<div class="cycle-card-top"><div class="sku-cell"><span class="sku-code">' + esc(line.sku) + '</span><span class="sku-name">' + esc(line.name) + "</span></div>" + chip + "</div>" +
+      '<div class="cycle-card-grid">' +
+        cell("System", String(line.systemOnHand), "") +
+        cell("Counted", String(line.counted), "") +
+        cell("Unit variance", signedUnits(line.unitVariance), tone) +
+        cell("$ variance", signedMoney(line.dollarVariance), tone) +
+      "</div></article>";
   }).join("");
 }
 
