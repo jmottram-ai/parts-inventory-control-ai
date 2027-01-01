@@ -20,6 +20,7 @@ import {
   downloadSimulatedPoPng,
   simulatedPoPngDataUrl,
 } from "./po-export.js";
+import { buildCycleCountReview } from "./cycle-count.js";
 
 const METHOD_SHORT = {
   asq: "ASQ",
@@ -44,6 +45,8 @@ const state = {
   viewerDoc: null,
   lastEvaluation: null,
   lastVendorPOs: null,
+  cycleTolerance: { mode: "units", value: 0 },
+  cycleFilter: "all",
 };
 
 const $ = (id) => document.getElementById(id);
@@ -912,6 +915,74 @@ function bindPlaceOrderChrome() {
   });
 }
 
+
+function signedUnits(n) {
+  const v = Number(n) || 0;
+  return (v > 0 ? "+" : "") + v;
+}
+
+function signedMoney(n) {
+  const v = Number(n) || 0;
+  const abs = fmt$2(Math.abs(v));
+  if (v > 0) return "+" + abs;
+  if (v < 0) return "-" + abs;
+  return abs;
+}
+
+function renderCycleCount() {
+  const items = state.lastEvaluation?.items || [];
+  const costBySku = Object.fromEntries(items.map((s) => [s.sku, s.effectiveAvgCost]));
+  const review = buildCycleCountReview(CATALOG, costBySku, state.cycleTolerance, state.cycleFilter);
+  const s = review.summary;
+  $("cycle-summary").innerHTML = [
+    ["SKUs counted", String(s.skusCounted)],
+    ["SKUs outside tolerance", String(s.skusOutsideTolerance)],
+    ["Net unit variance", signedUnits(s.netUnitVariance)],
+    ["Absolute dollar variance", fmt$2(s.absoluteDollarVariance)],
+  ].map(([label, value]) => '<div class="cycle-stat"><span class="label">' + label + '</span><span class="value">' + value + "</span></div>").join("");
+
+  if (!review.visible.length) {
+    $("cycle-tbody").innerHTML = '<tr><td colspan="6" class="l" style="color:var(--muted);padding:18px">No counted lines are outside the current tolerance.</td></tr>';
+    return;
+  }
+
+  $("cycle-tbody").innerHTML = review.visible.map((line) => {
+    const tone = line.unitVariance < 0 ? "cycle-var-short" : line.unitVariance > 0 ? "cycle-var-over" : "";
+    const reviewLabel = line.alert ? '<span class="cycle-alert">Alert</span>' : '<span class="cycle-ok">Within tolerance</span>';
+    return '<tr>' +
+      '<td class="l"><div class="sku-cell"><span class="sku-code">' + esc(line.sku) + '</span><span class="sku-name">' + esc(line.name) + "</span></div></td>" +
+      "<td>" + line.systemOnHand + "</td>" +
+      "<td>" + line.counted + "</td>" +
+      '<td class="' + tone + '">' + signedUnits(line.unitVariance) + "</td>" +
+      '<td class="' + tone + '">' + signedMoney(line.dollarVariance) + "</td>" +
+      '<td class="l">' + reviewLabel + "</td>" +
+      "</tr>";
+  }).join("");
+}
+
+function bindCycleCount() {
+  $("cycle-tolerance-value").addEventListener("input", (e) => {
+    const n = Number(e.target.value);
+    state.cycleTolerance.value = Number.isFinite(n) && n >= 0 ? n : 0;
+    renderCycleCount();
+  });
+  $("cycle-tolerance-mode").addEventListener("change", (e) => {
+    state.cycleTolerance.mode = e.target.value === "percent" ? "percent" : "units";
+    renderCycleCount();
+  });
+  $("cycle-filter-seg").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-cycle-filter]");
+    if (!btn) return;
+    state.cycleFilter = btn.dataset.cycleFilter === "alerts" ? "alerts" : "all";
+    $("cycle-filter-seg").querySelectorAll("button[data-cycle-filter]").forEach((b) => {
+      const on = b.dataset.cycleFilter === state.cycleFilter;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    renderCycleCount();
+  });
+}
+
 function renderAll() {
   syncControlInputs();
   const evaluation = evaluateCatalog(currentCatalog(), state.controls, state.methodOverrides);
@@ -929,10 +1000,12 @@ function renderAll() {
   renderDetail(evaluation.items);
   renderControllerPOs(vendorPOs);
   renderSubmittedPoLog();
+  renderCycleCount();
 }
 
 initStaticControls();
 bindPlaceOrderChrome();
+bindCycleCount();
 renderAll();
 runAdvisor();
 

@@ -60,13 +60,13 @@
     <div class="badges">
       <!-- whats-new:start (update the date and notes here for each release) -->
       <div class="whats-new" id="whatsNew">
-        <button type="button" class="whats-new-btn" id="whatsNewBtn" aria-expanded="false" aria-controls="whatsNewPanel">Updated Dec 30</button>
+        <button type="button" class="whats-new-btn" id="whatsNewBtn" aria-expanded="false" aria-controls="whatsNewPanel">Updated Jan 1</button>
         <div class="whats-new-panel" id="whatsNewPanel" role="group" aria-labelledby="whatsNewTitle" hidden>
           <div class="whats-new-title" id="whatsNewTitle">What's new</div>
           <ul class="whats-new-list">
-            <li>The Triage demo is now called Service Coordinator.</li>
-            <li>Place an order from any vendor card, adjust quantities, and see freight, volume discount and landed total update as you go.</li>
-            <li>Submit a simulated PO to count those units as on order. Find every order in the Submitted PO Log and download it as a PDF or PNG.</li>
+            <li>Review cycle count variance against system on-hand, and set a tolerance to see which SKUs need a look.</li>
+            <li>Filter the count to alerts only. Reviewing a count does not change stock, orders, or the PO log.</li>
+            <li>Place Order still submits a simulated PO, moves units to On Order, and keeps the downloadable PDF and PNG.</li>
           </ul>
           <a class="whats-new-history" id="whatsNewHistory" href="https://jmottram-ai.com/#roadmap">See full history</a>
         </div>
@@ -190,6 +190,47 @@
         <div class="po-totals-pill" id="po-totals-banner"></div>
       </div>
       <div class="vendor-grid" id="vendor-grid"></div>
+    </section>
+
+    <!-- Cycle Count Variance -->
+    <section class="card cycle-count-section" id="cycle-count-section" aria-label="Cycle Count Variance">
+      <div class="card-head">
+        <div>
+          <h2>Cycle Count Variance</h2>
+          <p class="hint">Compare a simulated cycle count with system on-hand for each catalog SKU. Valued at average cost shown. Reviewing or filtering does not change stock, orders, or purchase orders.</p>
+        </div>
+      </div>
+      <div class="cycle-summary" id="cycle-summary" aria-live="polite"></div>
+      <div class="cycle-controls">
+        <label class="cycle-tolerance" for="cycle-tolerance-value">Tolerance
+          <input type="number" id="cycle-tolerance-value" min="0" step="0.1" value="0" inputmode="decimal" />
+        </label>
+        <label class="cycle-tolerance" for="cycle-tolerance-mode">Tolerance unit
+          <select id="cycle-tolerance-mode">
+            <option value="units">Units</option>
+            <option value="percent">Percent of system on-hand</option>
+          </select>
+        </label>
+        <div class="seg" id="cycle-filter-seg" role="group" aria-label="Cycle count filter">
+          <button type="button" data-cycle-filter="all" class="active" aria-pressed="true">All counted lines</button>
+          <button type="button" data-cycle-filter="alerts" aria-pressed="false">Alerts only</button>
+        </div>
+      </div>
+      <div class="cycle-scroll" tabindex="0" role="region" aria-label="Cycle count lines">
+        <table class="cycle-table">
+          <thead>
+            <tr>
+              <th class="l">SKU / Part</th>
+              <th>System on-hand</th>
+              <th>Counted</th>
+              <th>Unit variance</th>
+              <th>Dollar variance</th>
+              <th class="l">Review</th>
+            </tr>
+          </thead>
+          <tbody id="cycle-tbody"></tbody>
+        </table>
+      </div>
     </section>
 
     <!-- Submitted Simulated PO Log -->

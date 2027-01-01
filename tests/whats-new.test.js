@@ -4,11 +4,11 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 // Update these together with the #whatsNew block in public/index.html.
-const EXPECTED_DATE = "Dec 30";
+const EXPECTED_DATE = "Jan 1";
 const EXPECTED_NOTES = [
-  "The Triage demo is now called Service Coordinator.",
-  "Place an order from any vendor card, adjust quantities, and see freight, volume discount and landed total update as you go.",
-  "Submit a simulated PO to count those units as on order. Find every order in the Submitted PO Log and download it as a PDF or PNG."
+  "Review cycle count variance against system on-hand, and set a tolerance to see which SKUs need a look.",
+  "Filter the count to alerts only. Reviewing a count does not change stock, orders, or the PO log.",
+  "Place Order still submits a simulated PO, moves units to On Order, and keeps the downloadable PDF and PNG."
 ];
 
 const read = (f) => readFileSync(new URL("../public/" + f, import.meta.url), "utf8");
